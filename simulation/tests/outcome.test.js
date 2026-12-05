@@ -11,7 +11,7 @@ const anyText = (list, fragment) => list.some((c) => c.text.includes(fragment));
 // Every decision away from the expert, in the worst direction.
 function badPathState() {
   return expertState({
-    plan: { scope: 'automation', type: 'certificate', interviews: ['ece', 'onur'] },
+    plan: { scope: 'automation', type: 'certificate', interviews: ['elif', 'mert'] },
     collect: { collected: ['A', 'B', 'T1', 'H3', 'H6'], outage: 'ignore' },
     report: { automation: 'agree', attribution: 'names', kvkk: 'drop' },
     improve: { actions: ['envs', 'perf'], first: 'envs' },
@@ -40,15 +40,15 @@ describe('consequences: expert path', () => {
 
   it('includes the informal-type, risk workshop, plan approval, data, refuse, masked-data, BVA, flaky, defect review, PIR and owner outcomes', () => {
     const good = texts(list, 'good');
-    for (const fragment of ['answered the supplier questionnaire honestly', 'product risk workshop', 'approval table', 'own numbers',
+    for (const fragment of ['answered the university tender honestly', 'product risk workshop', 'approval table', 'own numbers',
       'Nobody was singled out', 'masked data', 'boundary value analysis', 'Flaky tests were quarantined', 'weekly defect review',
-      'post-incident review', 'Deniz became test process owner']) {
+      'post-incident review', 'Gamze became test process owner']) {
       assert.ok(good.some((t) => t.includes(fragment)), fragment);
     }
   });
 
   it('ties the risk workshop to both the interview and the action', () => {
-    assert.ok(list.some((c) => c.from === 'Step 1 · Interviews / Step 6' && c.text.includes('ROTA-1188')));
+    assert.ok(list.some((c) => c.from === 'Step 1 · Interviews / Step 6' && c.text.includes('KAY-1188')));
   });
 
   it('mentions the flaky-test clean-up in the automation outcome only because flaky was funded', () => {
@@ -88,8 +88,8 @@ describe('consequences: bad path', () => {
     assert.ok(bad.some((t) => t.includes('You never saw the staging data')));
   });
 
-  it('reports the midnight window slipping through without training and DoR', () => {
-    assert.ok(bad.some((t) => t.includes('00:00 slipped through')));
+  it('reports the last-seat quota defect slipping through without training and DoR', () => {
+    assert.ok(bad.some((t) => t.includes('gave one freed seat to two students')));
   });
 
   it('reports that nobody owned the plan', () => {
@@ -118,28 +118,28 @@ describe('consequences: other branches', () => {
     assert.ok(anyText(list, 'accredited lead assessor'));
   });
 
-  it('credits the risk workshop to the Step 6 action when Kerem was not interviewed', () => {
-    const list = consequences(expertState({ plan: { interviews: ['deniz', 'burak'] } }));
+  it('credits the risk workshop to the Step 6 action when Emre was not interviewed', () => {
+    const list = consequences(expertState({ plan: { interviews: ['gamze', 'can'] } }));
     assert.ok(list.some((c) => c.from === 'Step 6 · Actions' && c.tone === 'good' && c.text.includes('product risk workshop')));
   });
 
   const withoutRisk = EXPERT.actions.filter((a) => a !== 'risk');
   const withoutRiskOrTemplate = withoutRisk.filter((a) => a !== 'template');
 
-  it('without a funded workshop, Kerem signs through the approval step but the risks stay one line', () => {
+  it('without a funded workshop, Emre signs through the approval step but the risks stay one line', () => {
     const list = consequences(expertState({ improve: { actions: withoutRisk } }));
     assert.ok(!anyText(list, 'product risk workshop'));
-    assert.ok(texts(list, 'warn').some((t) => t.includes('Kerem now understood') && t.includes('approval step')));
+    assert.ok(texts(list, 'warn').some((t) => t.includes('Emre now understood') && t.includes('approval step')));
   });
 
-  it('without workshop or template, Kerem’s interview leaves the plan with one signature', () => {
+  it('without workshop or template, Emre’s interview leaves the plan with one signature', () => {
     const list = consequences(expertState({ improve: { actions: withoutRiskOrTemplate } }));
-    assert.ok(texts(list, 'warn').some((t) => t.includes('Kerem now understood') && t.includes('only the QA lead’s signature')));
+    assert.ok(texts(list, 'warn').some((t) => t.includes('Emre now understood') && t.includes('only the QA lead’s signature')));
     assert.ok(!anyText(list, 'approval table'));
   });
 
   it('with a template but no product owner, the plan passes approval but its risks stay one line', () => {
-    const list = consequences(expertState({ plan: { interviews: ['deniz', 'burak'] }, improve: { actions: withoutRisk } }));
+    const list = consequences(expertState({ plan: { interviews: ['gamze', 'can'] }, improve: { actions: withoutRisk } }));
     assert.ok(texts(list, 'warn').some((t) => t.includes('No product owner was involved in planning')));
   });
 
@@ -157,7 +157,7 @@ describe('consequences: other branches', () => {
     assert.ok(texts(list, 'warn').some((t) => t.includes('without data')));
   });
 
-  it('treats the "someone in Routing" hint as attribution', () => {
+  it('treats the "someone in Registration" hint as attribution', () => {
     const list = consequences(expertState({ report: { attribution: 'hint' } }));
     assert.ok(texts(list, 'bad').some((t) => t.includes('confronted the people')));
   });
@@ -198,10 +198,10 @@ describe('consequences: other branches', () => {
     assert.ok(!anyText(list, 'You never saw the staging data'));
   });
 
-  it('needs both training and DoR to prevent the midnight defect', () => {
+  it('needs both training and DoR to prevent the last-seat defect', () => {
     const actions = EXPERT.actions.filter((a) => a !== 'dor');
     const list = consequences(expertState({ improve: { actions } }));
-    assert.ok(texts(list, 'bad').some((t) => t.includes('00:00 slipped through')));
+    assert.ok(texts(list, 'bad').some((t) => t.includes('gave one freed seat to two students')));
   });
 
   it('warns when an owner is chosen but is not the first action', () => {
@@ -272,12 +272,12 @@ describe('pathRows', () => {
   });
 
   it('labels half the expert interviews as "Partly the same"', () => {
-    const r = pathRows(expertState({ plan: { interviews: ['deniz', 'ece'] } })).find((x) => x.step === '1 · Interviews');
+    const r = pathRows(expertState({ plan: { interviews: ['gamze', 'elif'] } })).find((x) => x.step === '1 · Interviews');
     assert.deepEqual(r.status, { label: 'Partly the same', tone: 'warn' });
   });
 
   it('labels no overlap as "Different"', () => {
-    const r = pathRows(expertState({ plan: { interviews: ['ece', 'onur'] } })).find((x) => x.step === '1 · Interviews');
+    const r = pathRows(expertState({ plan: { interviews: ['elif', 'mert'] } })).find((x) => x.step === '1 · Interviews');
     assert.deepEqual(r.status, { label: 'Different', tone: 'bad' });
   });
 

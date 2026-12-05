@@ -17,12 +17,12 @@ export const MAX_LINE_WORDS = 25;
 /** Chapter (= step 0–7) -> 1–3 short lines: the goal, how to do it, one tip. */
 export const MENTOR_LINES = Object.freeze({
   0: Object.freeze([
-    'I’m Selin, your lead assessor. Tonight you run an informal TMMi assessment of Rotaşa’s test process.',
+    'I’m Selin, your lead assessor. This week you run an informal TMMi assessment of Kampüsya’s test process.',
     'TMMi is a ladder of test maturity. At Level 2, testing is a managed process, not heroics.',
     'Tip: you judge the process, not the product. Evidence beats opinion, including mine.',
   ]),
   1: Object.freeze([
-    'First, agree the plan with Murat: the scope, what kind of result he gets, and whom you interview.',
+    'First, agree the plan with Tolga: the scope, what kind of result he gets, and whom you interview.',
     'TMMi is staged: Level 2 needs all six of its process areas. Leave one out and the level is Not Rated.',
     'Tip: an informal assessment gives findings, never a certificate. Say so on day one.',
   ]),
@@ -37,13 +37,13 @@ export const MENTOR_LINES = Object.freeze({
     'Tip: two goals ask for a written reason. Name the documents you rely on, not your impression.',
   ]),
   4: Object.freeze([
-    'Turn your goal ratings into one statement about Rotaşa’s maturity level.',
+    'Turn your goal ratings into one statement about Kampüsya’s maturity level.',
     'A process area is only as strong as its weakest goal; a level only as strong as its weakest process area.',
     'Tip: this is an informal assessment, so call the result indicative. It is not a formal rating.',
   ]),
   5: Object.freeze([
-    'Murat reads your findings now. Expect three objections, and answer each one in the meeting.',
-    'Speak his language: money, risk and Rotaşa’s own numbers. Your written reply goes in the dossier.',
+    'Tolga reads your findings now. Expect three objections, and answer each one in the meeting.',
+    'Speak his language: money, risk and Kampüsya’s own numbers. Your written reply goes in the dossier.',
     'Tip: report findings by role and process area, never by person. Your sources stay confidential.',
   ]),
   6: Object.freeze([
@@ -85,7 +85,7 @@ export const GLOSSARY = Object.freeze([
     'A quick check by one experienced assessor. One type of evidence is enough and nothing must be corroborated. It gives findings, never a formal maturity rating.',
     ['informal assessments']),
   entry('kvkk', 'KVKK',
-    'Turkey’s Personal Data Protection Law. Real customer addresses and phone numbers copied into a test environment are a legal exposure under it.',
+    'Turkey’s Personal Data Protection Law. Real student names, ID numbers and phone numbers copied into a test environment are a legal exposure under it.',
     [], true),
   entry('level', 'Maturity level',
     'One of five TMMi stages, from 1 Initial to 5 Optimization. Each level above 1 has process areas to implement; every organization is at least Level 1.',

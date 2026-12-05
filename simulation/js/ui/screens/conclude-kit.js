@@ -33,7 +33,7 @@ export function findOption(options, id) {
 }
 
 // One spoken line in a meeting. `who` defaults to the CTO.
-export function speech(text, { who = 'Murat Kaya, CTO', initials = 'MK', tone = 'cto' } = {}) {
+export function speech(text, { who = 'Tolga Erdem, CTO', initials = 'TE', tone = 'cto' } = {}) {
   return h('figure', { class: `c-speech c-speech-${tone}` },
     h('span', { class: 'c-avatar', 'aria-hidden': 'true' }, initials),
     h('div', { class: 'c-speech-body' },

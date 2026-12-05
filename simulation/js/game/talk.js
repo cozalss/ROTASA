@@ -1,6 +1,6 @@
 // Promise helpers over the dialogue box, for scripted scenes.
-//   const id = await talk({ speaker: 'murat', lines, choices });   // choice id, 'end' or null (dismissed)
-//   const ok = await converse([['assessor', 'Question?'], ['deniz', 'Answer.']]);
+//   const id = await talk({ speaker: 'tolga', lines, choices });   // choice id, 'end' or null (dismissed)
+//   const ok = await converse([['assessor', 'Question?'], ['gamze', 'Answer.']]);
 import { openDialogue } from './dialogue.js';
 import { gameLayer } from './toast.js';
 

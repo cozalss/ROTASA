@@ -8,7 +8,7 @@ import { consequenceSpots, preferredAnchors, SPARE_ANCHORS } from '../js/game/ch
 import { ANCHORS } from '../js/world/anchors.js';
 
 const rookie = () => expertState({
-  plan: { scope: 'automation', type: 'certificate', interviews: ['ece', 'onur'] },
+  plan: { scope: 'automation', type: 'certificate', interviews: ['elif', 'mert'] },
   collect: { collected: ['T1', 'T2', 'A'], outage: 'ignore' },
   report: { automation: 'agree', attribution: 'names', kvkk: null },
   improve: { actions: ['envs', 'perf', 'dashboard'], first: 'envs' },
@@ -102,7 +102,7 @@ test('unknown consequences fall back to spare anchors, then the entrance', () =>
 
 function createInitialStateWithChoices() {
   const s = createInitialState();
-  return { ...s, plan: { ...s.plan, scope: 'level23', type: 'formal', interviews: ['kerem'] },
+  return { ...s, plan: { ...s.plan, scope: 'level23', type: 'formal', interviews: ['emre'] },
     collect: { ...s.collect, collected: ['F'] },
     report: { ...s.report, automation: 'principle', attribution: 'hint', kvkk: 'drop' },
     improve: { ...s.improve, actions: ['risk', 'template', 'flaky', 'defects', 'envs', 'perf', 'pir', 'owner'], first: 'risk' } };

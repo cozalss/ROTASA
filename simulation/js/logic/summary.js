@@ -3,6 +3,7 @@
 import { INTERVIEWEES, LEVEL_OPTIONS, ACTIONS, EXPERT } from '../data/decisions.js';
 import { ALL_GOALS } from '../data/tmmi.js';
 import { actionTotals } from './assessment.js';
+import { translate as t, getLang } from '../i18n/i18n.js';
 
 // Short names for the documents, used in "You skipped …" sentences.
 export const SHORT_NAMES = Object.freeze({
@@ -36,54 +37,76 @@ export function joinNames(names) {
   return `${names.slice(0, MAX_NAMED).join(', ')} and ${rest} more`;
 }
 
+// Each sentence is translated on its own, so one loose template never
+// swallows the whole recap line ("Sen booked …").
+const sentences = (...parts) => parts.filter(Boolean).map((p) => t(p)).join(' ');
+
+// joinNames in the current language: "a ve b", "a, b ve 2 tane daha".
+function localNames(names) {
+  const local = names.map((n) => t(n));
+  if (local.length <= 1) return local.join('');
+  if (local.length <= MAX_NAMED) return `${local[0]} ${t('and')} ${local[1]}`;
+  return `${local.slice(0, MAX_NAMED).join(', ')} ${t(`and ${local.length - MAX_NAMED} more`)}`;
+}
+
 function planSummary(plan) {
   const matches = [plan.scope === EXPERT.scope, plan.type === EXPERT.type,
     [...plan.interviews].sort().join() === [...EXPERT.interviews].sort().join()].filter(Boolean).length;
+  // English values: the templates translate them as known strings.
   const scope = SCOPE_SHORT[plan.scope] ?? 'no scope';
   const type = TYPE_SHORT[plan.type] ?? 'no assessment type';
-  const booked = plan.interviews.length ? `You booked ${joinNames(plan.interviews.map(nameOf))}.` : 'You booked nobody.';
-  return `Scope: ${scope}. Type: ${type}. ${booked} ${matches} of 3 match the expert.`;
+  const booked = plan.interviews.length ? `You booked ${localNames(plan.interviews.map(nameOf))}.` : 'You booked nobody.';
+  return sentences(`Scope: ${scope}.`, `Type: ${type}.`, booked, `${matches} of 3 match the expert.`);
 }
 
 function collectSummary(collect) {
   const n = collect.collected.length;
   const skipped = EXPERT.collected.filter((id) => SHORT_NAMES[id] && !collect.collected.includes(id)).map((id) => SHORT_NAMES[id]);
-  const skipLine = skipped.length ? `You skipped ${joinNames(skipped)}.` : 'You read every key document.';
+  const skipLine = skipped.length ? `You skipped ${localNames(skipped)}.` : 'You read every key document.';
   const outage = OUTAGE_LINE[collect.outage] ?? '';
-  return [`You collected ${plural(n, 'item')}.`, skipLine, outage].filter(Boolean).join(' ');
+  return sentences(`You collected ${plural(n, 'item')}.`, skipLine, outage);
 }
 
 function assessSummary(assess) {
   const rated = ALL_GOALS.filter((g) => assess.ratings[g.id]).length;
   const same = ALL_GOALS.filter((g) => assess.ratings[g.id] === g.expert).length;
-  return `You rated ${rated} of ${ALL_GOALS.length} goals. ${same} match the expert exactly.`;
+  return sentences(`You rated ${rated} of ${ALL_GOALS.length} goals.`, `${same} match the expert exactly.`);
 }
 
 function concludeSummary(conclude) {
-  if (!conclude.level) return 'You left the maturity level open.';
-  if (conclude.level === EXPERT.level) return 'Your conclusion matches the expert: indicative Level 1, not a formal rating.';
+  if (!conclude.level) return t('You left the maturity level open.');
+  if (conclude.level === EXPERT.level) return t('Your conclusion matches the expert: indicative Level 1, not a formal rating.');
   const yours = LEVEL_OPTIONS.find((o) => o.id === conclude.level);
-  return `You concluded ${yours ? yours.title : 'something else'} The expert said: indicative Level 1, not a formal rating.`;
+  return sentences(`You concluded ${yours ? yours.title : 'something else'}`, 'The expert said: indicative Level 1, not a formal rating.');
 }
 
 function reportSummary(report) {
   const keys = ['automation', 'attribution', 'kvkk'];
   const answered = keys.filter((k) => report[k]).length;
   const same = keys.filter((k) => report[k] && report[k] === EXPERT[k]).length;
-  return `You answered ${answered} of 3 objections. ${same} match the expert.`;
+  return sentences(`You answered ${answered} of 3 objections.`, `${same} match the expert.`);
 }
 
 function improveSummary(improve) {
-  const t = actionTotals(improve.actions);
+  const totals = actionTotals(improve.actions);
   const first = ACTIONS.find((a) => a.id === improve.first);
-  const head = `You chose ${plural(improve.actions.length, 'action')} (${t.hours} h, TRY ${t.money.toLocaleString('en-US')}).`;
-  return first ? `${head} First: ${first.title.toLowerCase()}.` : head;
+  const head = `You chose ${plural(improve.actions.length, 'action')} (${totals.hours} h, TRY ${totals.money.toLocaleString('en-US')}).`;
+  return sentences(head, first ? firstLine(first.title) : '');
+}
+
+// "First: appoint a test process owner …." A translated title keeps its own
+// case except for a lowercased first letter (Turkish-aware).
+function firstLine(title) {
+  const local = t(title);
+  if (local === title) return `First: ${title.toLowerCase()}.`;
+  const lower = /^\p{Lu}\p{Ll}/u.test(local) ? local[0].toLocaleLowerCase(getLang()) + local.slice(1) : local;
+  return `${t('First action')}: ${lower}.`;
 }
 
 /** The recap line for the chapter that just ended (step 0–6); '' when there is none. */
 export function chapterSummary(state, step) {
   switch (step) {
-    case 0: return 'Briefing done. You know the case: release 4.1 and a CTO who wants TMMi Level 2.';
+    case 0: return t('Briefing done. You know the case: release 3.4 and a CTO who wants TMMi Level 2.');
     case 1: return planSummary(state.plan);
     case 2: return collectSummary(state.collect);
     case 3: return assessSummary(state.assess);

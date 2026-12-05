@@ -178,7 +178,7 @@ describe('EXPERT path', () => {
     assert.ok(EXPERT.actions.includes(EXPERT.first));
   });
 
-  it('chooses the "show Rotaşa’s own numbers" objection, whose required evidence it collected', () => {
+  it('chooses the "show Kampüsya’s own numbers" objection, whose required evidence it collected', () => {
     const option = AUTOMATION_OPTIONS.find((o) => o.id === EXPERT.automation);
     assert.ok(EXPERT.collected.includes(option.needs));
   });

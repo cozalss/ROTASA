@@ -3,6 +3,7 @@
 // walks you there and shows the story in a speech bubble. The Debrief bar
 // opens the route recap, then the dossier's reflect screen.
 import { h } from '../../ui/dom.js';
+import { patchSlice } from '../../store.js';
 import { gameLayer } from '../toast.js';
 import { consequences } from '../../logic/outcome.js';
 import { afterMood } from '../../logic/recap.js';
@@ -39,18 +40,35 @@ function announce(text) {
   if (live) live.textContent = t(text);
 }
 
+// Seen story ids from the save (only those that still exist for this route).
+function savedSeen(state, spots) {
+  const ids = new Set(spots.map((s) => s.id));
+  return new Set((state.after?.seen ?? []).filter((id) => ids.has(id)));
+}
+
+function rememberSeen(ctx) {
+  const seen = Object.freeze([...st.visited]);
+  ctx.store.update((s) => patchSlice(s, 'after', { seen }));
+}
+
 function visit(id) {
   const spot = st.spots.find((s) => s.id === id);
   if (!spot || !st.ctx) return;
+  const ctx = st.ctx;
+  const isNew = !st.visited.has(id);
   st.visited.add(id);
-  withWorld(st.ctx, (w) => {
+  withWorld(ctx, (w) => {
     w.setHotspots(hotspots());
-    Promise.resolve(w.setPerson('assessor', { anchor: spot.anchor, state: 'idle' })).then(() => { if (st.ctx) w.say('assessor', spot.text); });
+    // The story shows at once and rides along over the walking avatar; a
+    // later click simply replaces the bubble, so no stale text can appear.
+    w.setPerson('assessor', { anchor: spot.anchor, state: 'idle' });
+    w.say('assessor', spot.text);
   });
   announce(`${spot.label}. ${spot.text}`);
   refreshBar();
-  st.ctx.refresh?.();
-  if (st.visited.size === st.spots.length) tipOnce(st.ctx, 'after-all-seen', 'You have seen every story. Open the debrief to see your whole route.');
+  if (isNew) rememberSeen(ctx);
+  ctx.refresh?.();
+  if (st.visited.size === st.spots.length) tipOnce(ctx, 'after-all-seen', 'You have seen every story. Open the debrief to see your whole route.');
 }
 
 function openRecap() {
@@ -82,7 +100,7 @@ function stageWorld(ctx, state, items) {
     w.setMood(afterMood(items));
     w.setView('overview');
     w.setHotspots(hotspots(), visit);
-    if (state.improve.first === 'owner') w.setPerson('deniz', { anchor: 'qa-desk', state: 'typing' });
+    if (state.improve.first === 'owner') w.setPerson('gamze', { anchor: 'qa-desk', state: 'typing' });
   });
 }
 
@@ -91,7 +109,7 @@ export function enter(ctx) {
   const items = consequences(state);
   st.ctx = ctx;
   st.spots = consequenceSpots(items);
-  st.visited = new Set();
+  st.visited = savedSeen(state, st.spots);
   ctx.dossier?.close?.();
   stageWorld(ctx, state, items);
   st.bar?.remove();

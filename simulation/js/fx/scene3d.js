@@ -1,18 +1,25 @@
-// Night-time route network for the briefing hero. One route is highlighted:
-// a 22:00–02:00 delivery window that breaks at midnight, as in RotaPlan 4.1.
-// Three.js (global THREE) is optional. Without it, or without WebGL, the same
-// motif is drawn once on a 2D canvas. Nothing in here throws to the caller.
+// Briefing hero: 18 campuses linked to one Kampüsya server, at night. One link
+// is highlighted: the section whose last seat release 3.4 sold twice, again and
+// again. A seat gauge above the server fills to 400 / 400, then overflows to
+// 640 enrolled. Three.js (global THREE) is optional. Without it, or without
+// WebGL, the same motif is drawn once on a 2D canvas. Nothing in here throws to
+// the caller.
 import { prefersReducedMotion } from './motion.js';
-import { buildNetwork, clockTime, BREAK_FROM, BREAK_TO, mountFlatScene } from './scene2d.js';
+import {
+  buildNetwork, seatsAt, drawGauge, mountFlatScene, CAPACITY, OVERFLOW, OVER_FROM, OVER_TO, STILL_PROGRESS,
+} from './scene2d.js';
+import { translate as t } from '../i18n/i18n.js';
 
 const HEX = {
   bg: 0x060d17, ground: 0x08131f, grid: 0x14283d, gridMajor: 0x1d3a57, block: 0x10243a,
-  stop: 0x8fd6cf, depot: 0x3cc4b8, route: 0x2b7d86, truck: 0xe6edf5, hot: 0xff8a3d, alert: 0xff5a4f, dial: 0x2b4a66,
+  campus: 0x8fd6cf, building: 0x1d3a57, buildingLit: 0x2b5a7a, hub: 0x3cc4b8, link: 0x2b7d86,
+  packet: 0xe6edf5, hot: 0xff8a3d, alert: 0xff5a4f,
 };
-const HOT_LAP_S = 26;
+const LOOP_S = 16;
 const ORBIT_SPEED = 0.045;
-const STILL_PROGRESS = 0.62; // reduced motion: freeze just after midnight
 const WATCHDOG_MS = 1000;
+const HOT_PACKETS = 9;
+const GAUGE_STEP = 10; // repaint the gauge texture every 10 students
 
 export function mountRouteScene(container, { onDispose } = {}) {
   if (!container) return () => {};
@@ -45,6 +52,9 @@ export function mountRouteScene(container, { onDispose } = {}) {
   return cleanup;
 }
 
+/** Same scene under a name that matches the new case; the old name stays for callers. */
+export const mountCampusScene = mountRouteScene;
+
 function safely(fn) {
   try { fn(); } catch { /* cleanup must never break the screen */ }
 }
@@ -72,9 +82,9 @@ function mountWebGL(container, THREE, { onDetached, onLost }) {
     const net = buildNetwork();
     const glow = track(glowTexture(THREE));
     const world = buildWorld(THREE, scene, net, glow);
-    const dial = buildDial(THREE, glow, track);
-    dial.group.position.set(0, 7.4, 0);
-    scene.add(dial.group);
+    const gauge = buildGauge(THREE);
+    gauge.group.position.set(0, 7.0, 0);
+    scene.add(gauge.group);
 
     let width = 0;
     let height = 0;
@@ -94,17 +104,17 @@ function mountWebGL(container, THREE, { onDetached, onLost }) {
       if (reduced) draw(0);
     };
 
-    let orbit = 4.1; // starts with the highlighted route on the open (right) side
-    let hotU = reduced ? STILL_PROGRESS : 0.05;
+    let orbit = 0.9; // starts with the highlighted campus on the open (right) side
+    let loopU = reduced ? STILL_PROGRESS : 0;
     const draw = (dt) => {
       orbit += dt * ORBIT_SPEED;
-      hotU = (hotU + dt / HOT_LAP_S) % 1;
+      loopU = (loopU + dt / LOOP_S) % 1;
       const fit = camera.aspect < 1 ? Math.pow(1 / camera.aspect, 0.55) : 1;
-      const radius = 31 * fit;
-      camera.position.set(Math.cos(orbit) * radius, 17 * fit, Math.sin(orbit) * radius);
-      camera.lookAt(0, 0.5, 0);
-      world.update(dt, hotU);
-      dial.update(dt, hotU, camera);
+      const radius = 30 * fit;
+      camera.position.set(Math.cos(orbit) * radius, 16.5 * fit, Math.sin(orbit) * radius);
+      camera.lookAt(0, 0.8, 0);
+      world.update(dt, loopU);
+      gauge.update(dt, loopU, camera);
       renderer.render(scene, camera);
     };
 
@@ -196,19 +206,26 @@ function textSprite(THREE, text, color) {
   c.width = 256;
   c.height = 64;
   const g = c.getContext('2d');
-  g.font = '600 34px "JetBrains Mono", Consolas, monospace';
+  g.font = '800 40px "JetBrains Mono", Consolas, monospace';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.fillStyle = color;
-  g.fillText(text, 128, 34);
-  const mat = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false });
+  g.fillText(t(text), 128, 34);
+  const mat = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false, fog: false });
   const sprite = new THREE.Sprite(mat);
-  sprite.scale.set(2.4, 0.6, 1);
+  sprite.scale.set(3.6, 0.9, 1);
   sprite.renderOrder = 10;
   return sprite;
 }
 
-// Ground, city blocks, stops, depot, routes and trucks.
+// A raised arc from the server to a campus.
+function arcCurve(THREE, c) {
+  const end = new THREE.Vector3(c.x, 0.35, c.z);
+  const mid = new THREE.Vector3(c.x * 0.5, 1.4 + c.radius * 0.16, c.z * 0.5);
+  return new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, 1.05, 0), mid, end);
+}
+
+// Ground, city blocks, campuses, the server, links and data packets.
 function buildWorld(THREE, scene, net, glow) {
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(140, 140), new THREE.MeshBasicMaterial({ color: HEX.ground }));
   ground.rotation.x = -Math.PI / 2;
@@ -217,162 +234,173 @@ function buildWorld(THREE, scene, net, glow) {
   grid.position.y = 0.01;
   scene.add(grid);
   scene.add(new THREE.AmbientLight(0x6a86a6, 0.55));
-  const sun = new THREE.DirectionalLight(0x9cc2e6, 0.55);
+  const sun = new THREE.DirectionalLight(0x9cc2e6, 0.6);
   sun.position.set(-8, 14, 6);
   scene.add(sun);
 
-  const blocks = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: HEX.block }), net.blocks.length);
   const m = new THREE.Matrix4();
+  const blocks = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: HEX.block }), net.blocks.length);
   net.blocks.forEach((b, i) => {
     m.makeScale(b.w, b.h, b.d).setPosition(b.x, b.h / 2, b.z);
     blocks.setMatrixAt(i, m);
   });
   scene.add(blocks);
 
-  scene.add(glowPoints(THREE, glow, net.stops.flatMap((s) => [s.x, 0.2, s.z]), HEX.stop, 1.6));
-  const depot = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.4, 6), new THREE.MeshBasicMaterial({ color: HEX.depot }));
-  depot.position.y = 0.2;
-  scene.add(depot);
-  const pulse = new THREE.Mesh(new THREE.RingGeometry(1.2, 1.32, 48), new THREE.MeshBasicMaterial({ color: HEX.depot, transparent: true, side: THREE.DoubleSide }));
+  // Campuses: a pale pad, a few buildings, a glow on top.
+  const pads = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 0.06, 28), new THREE.MeshBasicMaterial({ color: 0x0d2233 }), net.campuses.length);
+  const allBuildings = net.campuses.flatMap((c) => c.buildings.map((b) => ({ ...b, x: c.x + b.dx, z: c.z + b.dz })));
+  const halls = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: HEX.building, emissive: 0x0b1d2c }), allBuildings.length);
+  net.campuses.forEach((c, i) => {
+    m.makeScale(1.25, 1, 1.05).setPosition(c.x, 0.03, c.z);
+    pads.setMatrixAt(i, m);
+  });
+  allBuildings.forEach((b, i) => {
+    m.makeScale(b.w, b.h, b.d).setPosition(b.x, b.h / 2 + 0.06, b.z);
+    halls.setMatrixAt(i, m);
+  });
+  scene.add(pads, halls);
+  // Lit windows: one warm glow per tall building.
+  const windows = allBuildings.filter((b) => b.h > 0.8).flatMap((b) => [b.x, b.h * 0.7, b.z]);
+  scene.add(glowPoints(THREE, glow, windows, 0xffcf8a, 0.55));
+  const others = net.campuses.map((_, i) => i).filter((i) => i !== net.hot);
+  scene.add(glowPoints(THREE, glow, others.flatMap((i) => [net.campuses[i].x, 1.35, net.campuses[i].z]), HEX.campus, 1.3));
+
+  // The Kampüsya server: three hexagonal tiers with a slow pulse ring.
+  const hubMat = new THREE.MeshLambertMaterial({ color: 0x1b4f5a, emissive: 0x0f3a40 });
+  [[1.15, 0.36, 0], [0.95, 0.32, 0.36], [0.75, 0.3, 0.68]].forEach(([r, h, y]) => {
+    const tier = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.94, r, h, 6), hubMat);
+    tier.position.y = y + h / 2;
+    scene.add(tier);
+    const seam = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.96, r * 0.96, 0.03, 6), new THREE.MeshBasicMaterial({ color: HEX.hub }));
+    seam.position.y = y + h - 0.02;
+    scene.add(seam);
+  });
+  const crown = glowPoints(THREE, glow, [0, 1.15, 0], HEX.hub, 3.2);
+  scene.add(crown);
+  const pulse = new THREE.Mesh(new THREE.RingGeometry(1.4, 1.52, 48), new THREE.MeshBasicMaterial({ color: HEX.hub, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
   pulse.rotation.x = -Math.PI / 2;
-  pulse.position.y = 0.03;
+  pulse.position.y = 0.04;
   scene.add(pulse);
 
-  const curves = net.routes.map((r) => new THREE.CatmullRomCurve3(r.map((p) => new THREE.Vector3(p.x, 0.06, p.z)), false, 'centripetal'));
+  // Campus-to-campus ties on the ground, faint.
+  const tiePts = net.ties.flatMap(([i, j]) => [net.campuses[i], net.campuses[j]].map((c) => new THREE.Vector3(c.x, 0.05, c.z)));
+  scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(tiePts), new THREE.LineBasicMaterial({ color: HEX.link, transparent: true, opacity: 0.28 })));
+
+  // Server links: thin lines, the highlighted one as a glowing tube.
+  const curves = net.campuses.map((c) => arcCurve(THREE, c));
   curves.forEach((curve, i) => {
     if (i === net.hot) return;
-    const geo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(240));
-    scene.add(new THREE.Line(geo, new THREE.LineBasicMaterial({ color: HEX.route, transparent: true, opacity: 0.9 })));
+    const geo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(48));
+    scene.add(new THREE.Line(geo, new THREE.LineBasicMaterial({ color: HEX.link, transparent: true, opacity: 0.75 })));
   });
-
   const hotCurve = curves[net.hot];
-  scene.add(new THREE.Mesh(new THREE.TubeGeometry(hotCurve, 360, 0.07, 6, false), new THREE.MeshBasicMaterial({ color: HEX.hot })));
-  const brokenPts = Array.from({ length: 60 }, (_, i) => hotCurve.getPointAt(BREAK_FROM + ((BREAK_TO - BREAK_FROM) * i) / 59).setY(0.08));
-  const broken = new THREE.Mesh(
-    new THREE.TubeGeometry(new THREE.CatmullRomCurve3(brokenPts), 120, 0.13, 6, false),
-    new THREE.MeshBasicMaterial({ color: HEX.alert, transparent: true, opacity: 0.2, depthWrite: false }),
+  const hotTube = new THREE.Mesh(new THREE.TubeGeometry(hotCurve, 96, 0.06, 6, false), new THREE.MeshBasicMaterial({ color: HEX.hot }));
+  scene.add(hotTube);
+  const hotHalo = new THREE.Mesh(
+    new THREE.TubeGeometry(hotCurve, 96, 0.16, 6, false),
+    new THREE.MeshBasicMaterial({ color: HEX.alert, transparent: true, opacity: 0.12, depthWrite: false, blending: THREE.AdditiveBlending }),
   );
-  scene.add(broken);
+  scene.add(hotHalo);
 
-  const midnight = hotCurve.getPointAt(BREAK_FROM);
-  const gate = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.6, 32), new THREE.MeshBasicMaterial({ color: HEX.alert, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
+  // The highlighted campus: a ring that turns red once the section is over its quota.
+  const hc = net.campuses[net.hot];
+  const gate = new THREE.Mesh(new THREE.RingGeometry(1.55, 1.75, 40), new THREE.MeshBasicMaterial({ color: HEX.hot, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
   gate.rotation.x = -Math.PI / 2;
-  gate.position.set(midnight.x, 0.05, midnight.z);
+  gate.position.set(hc.x, 0.07, hc.z);
   scene.add(gate);
+  const beacon = glowPoints(THREE, glow, [hc.x, 1.5, hc.z], HEX.hot, 2.6);
+  scene.add(beacon);
   const post = new THREE.Line(
-    new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(midnight.x, 0, midnight.z), new THREE.Vector3(midnight.x, 1.8, midnight.z)]),
-    new THREE.LineBasicMaterial({ color: HEX.alert }),
+    new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(hc.x, 0, hc.z), new THREE.Vector3(hc.x, 2.3, hc.z)]),
+    new THREE.LineBasicMaterial({ color: HEX.alert, transparent: true }),
   );
   scene.add(post);
-  const tag = textSprite(THREE, '00:00', '#ff5a4f');
-  tag.position.set(midnight.x, 2.3, midnight.z);
+  const tag = textSprite(THREE, 'FULL', '#ff5a4f');
+  tag.position.set(hc.x, 3.0, hc.z);
   scene.add(tag);
 
-  const others = curves.map((_, i) => i).filter((i) => i !== net.hot);
-  const offsets = others.map((_, i) => (i * 0.37) % 1);
-  const laps = others.map((_, i) => 34 + i * 7);
-  const fleet = glowPoints(THREE, glow, new Array(others.length * 3).fill(0), HEX.truck, 1.5);
-  scene.add(fleet);
-  const hotTruck = glowPoints(THREE, glow, [0, 0, 0], HEX.hot, 2.4);
-  scene.add(hotTruck);
-  const TRAIL = 28;
-  const trail = glowPoints(THREE, glow, new Array(TRAIL * 3).fill(0), HEX.hot, 0.5);
-  trail.material.opacity = 0.55;
-  scene.add(trail);
+  // Data packets: one per ordinary link, a stream on the highlighted one.
+  const offsets = others.map((_, k) => (k * 0.37) % 1);
+  const laps = others.map((_, k) => 3.2 + (k % 5) * 0.7);
+  const packets = glowPoints(THREE, glow, new Array(others.length * 3).fill(0), HEX.packet, 0.9);
+  scene.add(packets);
+  const stream = glowPoints(THREE, glow, new Array(HOT_PACKETS * 3).fill(0), HEX.hot, 1.3);
+  scene.add(stream);
 
-  let t = 0;
+  let time = 0;
+  let flow = 0;
   const v = new THREE.Vector3();
   return {
-    update(dt, hotU) {
-      t += dt;
-      const pos = fleet.geometry.attributes.position;
+    update(dt, loopU) {
+      time += dt;
+      const pos = packets.geometry.attributes.position;
       others.forEach((ci, k) => {
-        curves[ci].getPointAt((offsets[k] + t / laps[k]) % 1, v);
-        pos.setXYZ(k, v.x, 0.35, v.z);
+        curves[ci].getPoint((offsets[k] + time / laps[k]) % 1, v);
+        pos.setXYZ(k, v.x, v.y, v.z);
       });
       pos.needsUpdate = true;
-      hotCurve.getPointAt(hotU, v);
-      hotTruck.geometry.attributes.position.setXYZ(0, v.x, 0.4, v.z);
-      hotTruck.geometry.attributes.position.needsUpdate = true;
-      const tp = trail.geometry.attributes.position;
-      for (let i = 0; i < TRAIL; i++) {
-        hotCurve.getPointAt((hotU - i * 0.0035 + 1) % 1, v);
-        tp.setXYZ(i, v.x, 0.3, v.z);
+      const enrolled = seatsAt(loopU);
+      const over = enrolled > CAPACITY;
+      const full = enrolled >= CAPACITY;
+      // Registrations flood the highlighted link while the section overflows.
+      const rush = loopU >= OVER_FROM && loopU <= OVER_TO ? 2.6 : full ? 0.7 : 1;
+      flow += dt * 0.22 * rush;
+      const sp = stream.geometry.attributes.position;
+      for (let i = 0; i < HOT_PACKETS; i++) {
+        hotCurve.getPoint((flow + i / HOT_PACKETS) % 1, v);
+        sp.setXYZ(i, v.x, v.y, v.z);
       }
-      tp.needsUpdate = true;
-      const inBreak = hotU >= BREAK_FROM && hotU <= BREAK_TO;
-      const flicker = inBreak ? 0.55 + 0.45 * Math.abs(Math.sin(t * 17) * Math.sin(t * 5.3)) : 0.18;
-      broken.material.opacity = flicker;
-      hotTruck.material.color.setHex(inBreak ? HEX.alert : HEX.hot);
-      trail.material.color.setHex(inBreak ? HEX.alert : HEX.hot);
-      const wave = (t * 0.6) % 1;
+      sp.needsUpdate = true;
+      const flicker = over ? 0.55 + 0.45 * Math.abs(Math.sin(time * 9) * Math.sin(time * 3.1)) : 1;
+      const tone = over ? HEX.alert : HEX.hot;
+      stream.material.color.setHex(tone);
+      beacon.material.color.setHex(tone);
+      gate.material.color.setHex(tone);
+      gate.material.opacity = over ? flicker : 0.55;
+      hotHalo.material.opacity = over ? 0.18 + 0.3 * flicker : 0.1;
+      tag.material.opacity = full ? (over ? flicker : 0.9) : 0;
+      post.material.opacity = full ? 1 : 0.25;
+      const wave = (time * 0.6) % 1;
       pulse.scale.setScalar(1 + wave * 1.6);
       pulse.material.opacity = 0.6 * (1 - wave);
-      gate.material.opacity = inBreak ? flicker : 0.5;
     },
   };
 }
 
-// A 24-hour dial, billboarded above the depot. Midnight is at the top.
-function buildDial(THREE, glow, track) {
+// The seat gauge: a canvas panel billboarded above the server.
+function buildGauge(THREE) {
   const group = new THREE.Group();
-  group.renderOrder = 5;
-  const R = 2.8;
-  const flat = (geo, color, opacity = 1) => {
-    const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthTest: false }));
-    mesh.renderOrder = 6;
-    group.add(mesh);
-    return mesh;
+  const c = document.createElement('canvas');
+  c.width = 640;
+  c.height = 224;
+  const g = c.getContext('2d');
+  const tex = new THREE.CanvasTexture(c);
+  tex.anisotropy = 4;
+  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false, fog: false });
+  const panel = new THREE.Mesh(new THREE.PlaneGeometry(10.8, 3.78), mat);
+  panel.renderOrder = 8;
+  group.add(panel);
+  let shown = -1;
+  let shownFlicker = -1;
+  let time = 0;
+  const paint = (enrolled, flicker) => {
+    g.clearRect(0, 0, c.width, c.height);
+    drawGauge(g, 4, 4, c.width - 8, c.height - 8, enrolled, { flicker });
+    tex.needsUpdate = true;
   };
-  const arc = (h0, h1, inner, outer, color, opacity) => {
-    const len = ((h1 - h0) / 24) * Math.PI * 2;
-    const start = Math.PI / 2 - (h1 / 24) * Math.PI * 2;
-    return flat(new THREE.RingGeometry(inner, outer, 64, 1, start, len), color, opacity);
-  };
-  flat(new THREE.CircleGeometry(R + 0.35, 64), HEX.bg, 0.55);
-  flat(new THREE.RingGeometry(R - 0.03, R + 0.03, 96), HEX.dial);
-  const ticks = [];
-  for (let hr = 0; hr < 24; hr++) {
-    const a = Math.PI / 2 - (hr / 24) * Math.PI * 2;
-    const inner = hr % 6 === 0 ? R - 0.38 : R - 0.2;
-    ticks.push(Math.cos(a) * inner, Math.sin(a) * inner, 0, Math.cos(a) * R, Math.sin(a) * R, 0);
-  }
-  const tickGeo = new THREE.BufferGeometry();
-  tickGeo.setAttribute('position', new THREE.Float32BufferAttribute(ticks, 3));
-  const tickLines = new THREE.LineSegments(tickGeo, new THREE.LineBasicMaterial({ color: 0x5b7a99, depthTest: false }));
-  tickLines.renderOrder = 6;
-  group.add(tickLines);
-
-  arc(22, 23.88, R + 0.08, R + 0.34, HEX.hot, 1);
-  const after = arc(24.12, 26, R + 0.08, R + 0.34, HEX.alert, 0.35);
-
-  const hand = flat(new THREE.PlaneGeometry(0.07, R - 0.25), HEX.truck);
-  hand.geometry.translate(0, (R - 0.25) / 2, 0);
-  const hub = glowPoints(THREE, glow, [0, 0, 0.01], HEX.hot, 0.9);
-  hub.material.depthTest = false;
-  hub.renderOrder = 7;
-  group.add(hub);
-
-  [['22:00', 22, '#ff8a3d'], ['00:00', 24, '#e6edf5'], ['02:00', 26, '#ff5a4f']].forEach(([text, hr, color]) => {
-    const a = Math.PI / 2 - (hr / 24) * Math.PI * 2;
-    const s = textSprite(THREE, text, color);
-    s.scale.set(3.4, 0.85, 1);
-    s.position.set(Math.cos(a) * (R + 1.5), Math.sin(a) * (R + 1.0), 0);
-    group.add(s);
-  });
-  track(tickGeo);
-
-  let t = 0;
   return {
     group,
-    update(dt, hotU, camera) {
-      t += dt;
+    update(dt, loopU, camera) {
+      time += dt;
       group.quaternion.copy(camera.quaternion);
-      const hour = clockTime(hotU);
-      hand.rotation.z = -((hour % 24) / 24) * Math.PI * 2;
-      const inBreak = hotU >= BREAK_FROM && hotU <= BREAK_TO;
-      after.material.opacity = inBreak ? 0.5 + 0.5 * Math.abs(Math.sin(t * 19)) : 0.35;
-      hand.material.color.setHex(inBreak ? HEX.alert : HEX.truck);
+      const enrolled = seatsAt(loopU);
+      const step = enrolled >= OVERFLOW ? enrolled : Math.floor(enrolled / GAUGE_STEP) * GAUGE_STEP;
+      // The overflow stripes pulse at about 2 Hz, in four brightness steps.
+      const flicker = enrolled > CAPACITY ? Math.round((0.5 + 0.5 * Math.sin(time * 4)) * 3) / 3 : 1;
+      if (step === shown && flicker === shownFlicker) return;
+      shown = step;
+      shownFlicker = flicker;
+      paint(step, flicker);
     },
   };
 }

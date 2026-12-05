@@ -1,5 +1,6 @@
 {
-  "name": "rotasa-assessment-sim",
+  "name": "kampusya-assessment-desk",
+  "description": "Kampüsya Assessment Desk: a browser game about running an informal TMMi v2.0 assessment of a fictional university course-registration and cafeteria app.",
   "private": true,
   "type": "module",
   "scripts": {

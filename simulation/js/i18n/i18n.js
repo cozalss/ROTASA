@@ -3,7 +3,7 @@
 // translate() is applied where text enters the DOM: h(), dialogue lines,
 // toasts, chapter cards and world labels.
 
-const STORAGE_KEY = 'rotasa-lang-v1';
+const STORAGE_KEY = 'kampusya-lang-v1';
 export const LANGUAGES = Object.freeze([
   { id: 'en', label: 'English' },
   { id: 'tr', label: 'Türkçe' },
@@ -12,14 +12,21 @@ export const LANGUAGES = Object.freeze([
 let lang = readLang();
 const strings = new Map();
 let templates = [];
+// Official names that map to themselves (keep.js). A template may capture a
+// whole name but never cut through one ("{0} and {1}" inside "… Analysis and Design").
+const kept = new Set();
 const cache = new Map();
+
+function browserLang() {
+  return globalThis.navigator?.language?.toLowerCase().startsWith('tr') ? 'tr' : 'en';
+}
 
 function readLang() {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
-    return LANGUAGES.some((l) => l.id === saved) ? saved : 'en';
+    return LANGUAGES.some((l) => l.id === saved) ? saved : browserLang();
   } catch {
-    return 'en';
+    return browserLang();
   }
 }
 
@@ -49,7 +56,7 @@ const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // Templates with little fixed text ("{0} of {1}", "Rate {0}.") would match
 // whole sentences that have no translation, so each value must be a number,
-// a known string or a short name in Title Case ("Deniz", "Test Planning").
+// a known string or a short name in Title Case ("Gamze", "Test Planning").
 const GENERIC_LETTERS = 8;
 const MAX_NAME_WORDS = 7;
 const SMALL_WORDS = new Set(['a', 'an', 'and', 'of', 'the', 'to', 'for', 'in', 'on']);
@@ -70,7 +77,7 @@ function compileTemplate(source, target) {
     order.push(Number(m[1]));
     return null;
   });
-  const build = (capture) => new RegExp(`^${pieces.map((p) => p ?? capture).join('')}$`);
+  const build = (capture) => new RegExp(`^${pieces.map((p) => p ?? capture).join('')}$`, 'd');
   const fixed = source.replace(/\{\d+\}/g, '').replace(/[^A-Za-z]/g, '').length;
   return {
     regexes: [build('([\\s\\S]+?)'), build('([\\s\\S]+)')],
@@ -88,11 +95,28 @@ function balanced(s) {
   return depth === 0;
 }
 
+// Text glued with " · " ("Decision 1 · Scope · locked") is split into pieces
+// first, so a value may only hold a separator when it is a known string.
+const GLUED = /\s·\s/;
+const unglued = (v) => !GLUED.test(v) || strings.has(v.trim());
+
+// True when every kept name in the text lies inside one captured value.
+function keepsNames(text, m) {
+  for (const name of kept) {
+    for (let at = text.indexOf(name); at !== -1; at = text.indexOf(name, at + 1)) {
+      const end = at + name.length;
+      if (!m.indices.slice(1).some(([s, e]) => s <= at && end <= e)) return false;
+    }
+  }
+  return true;
+}
+
 function matchTemplate(tpl, text) {
   for (const regex of tpl.regexes) {
     const m = regex.exec(text);
     const values = m ? m.slice(1) : [];
-    if (m && values.every(balanced) && (!tpl.generic || values.every(isSafeValue))) return m;
+    if (m && values.every(balanced) && values.every(unglued)
+      && (!tpl.generic || values.every(isSafeValue)) && keepsNames(text, m)) return m;
   }
   return null;
 }
@@ -106,6 +130,7 @@ export function registerDictionary(dict) {
     if (typeof tr !== 'string' || !tr.trim()) return;
     strings.set(en, tr);
     if (en.trim() !== en) strings.set(en.trim(), tr.trim());
+    if (tr === en && /\s/.test(en)) kept.add(en);
   });
   const compiled = (dict.templates || []).map(([en, tr]) => compileTemplate(en, tr));
   // Most specific first, so "Rate each of the {0} goals…" wins over "Rate {0}.".

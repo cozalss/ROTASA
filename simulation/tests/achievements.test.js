@@ -190,12 +190,12 @@ describe('Full house', () => {
 
 describe("Expert's shadow", () => {
   it('unlocks when every decision matches the expert, in any order', () => {
-    const reordered = expertState({ plan: { interviews: ['kerem', 'deniz'] } });
+    const reordered = expertState({ plan: { interviews: ['emre', 'gamze'] } });
     assert.ok(unlocked(reordered, 'experts-shadow'));
   });
   it('stays locked when a single decision differs', () => {
     assert.ok(!unlocked(expertState({ report: { kvkk: 'verbal' } }), 'experts-shadow'));
-    assert.ok(!unlocked(expertState({ plan: { interviews: ['deniz', 'burak'] } }), 'experts-shadow'));
+    assert.ok(!unlocked(expertState({ plan: { interviews: ['gamze', 'can'] } }), 'experts-shadow'));
     assert.ok(!unlocked(expertState({ improve: { actions: ['owner'] } }), 'experts-shadow'));
   });
 });

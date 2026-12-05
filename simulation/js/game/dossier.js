@@ -6,6 +6,10 @@ import { renderProcessMap, renderClock, STEP_TITLES } from '../ui/components.js'
 import { animateStepIn } from '../fx/motion.js';
 
 const CLEAR_AFTER_MS = 480;
+// The header condenses once the sheet scrolls past CONDENSE_AT and opens
+// again near the top (the gap stops it flickering at one scroll position).
+const CONDENSE_AT = 72;
+const EXPAND_AT = 8;
 
 /**
  * createDossier({ screens, screenCtx, objectiveOf, onGo, onClose, onMenu, onRendered })
@@ -16,6 +20,14 @@ export function createDossier(opts) {
   const head = document.getElementById('dossier-head');
   const stage = document.getElementById('stage');
   const st = { open: false, pinned: false, renderedStep: -1, clearTimer: 0, last: null };
+
+  function condenseOnScroll() {
+    const y = shell.scrollTop;
+    const condensed = head.classList.contains('is-condensed');
+    if (!condensed && y > CONDENSE_AT) head.classList.add('is-condensed');
+    else if (condensed && y < EXPAND_AT) head.classList.remove('is-condensed');
+  }
+  shell.addEventListener('scroll', condenseOnScroll, { passive: true });
 
   function headView(state) {
     const obj = opts.objectiveOf(state);

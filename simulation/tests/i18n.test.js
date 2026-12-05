@@ -41,7 +41,7 @@ test('glued sentences, separators and quotes translate piece by piece', () => {
 test('generic templates do not rewrite untranslated sentences', () => {
   registerDictionary({ templates: [['{0} and {1}', '{0} ve {1}']] });
   useLanguage('tr');
-  assert.equal(translate('Deniz and Kerem'), 'Deniz ve Kerem');
+  assert.equal(translate('Gamze and Emre'), 'Gamze ve Emre');
   assert.equal(translate('The team writes tests late. Builds and releases are manual.'), 'The team writes tests late. Builds and releases are manual.');
 });
 
@@ -104,6 +104,14 @@ test('Turkish covers the main menu and keeps official TMMi names in English', ()
     assert.equal(translate(pa.name), pa.name, pa.name);
     for (const g of pa.goals) assert.equal(translate(g.name), g.name, g.name);
   }
-  assert.equal(translate('Deniz and Kerem'), 'Deniz ve Kerem');
+  assert.equal(translate('Gamze and Emre'), 'Gamze ve Emre');
   useLanguage('en');
+});
+
+test('templates never cut through an official name or a glued label', () => {
+  [...trParts, keep].forEach(registerDictionary);
+  useLanguage('tr');
+  assert.equal(translate('TDE G1 Perform Test Analysis and Design'), 'TDE G1 Perform Test Analysis and Design');
+  assert.equal(translate('Chapter 7 · Reflect'), 'Bölüm 7 · Geriye bak');
+  assert.equal(translate('Decision 3 · Interviews · locked'), 'Karar 3 · Görüşmeler · kilitli');
 });

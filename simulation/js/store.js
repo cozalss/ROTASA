@@ -14,6 +14,9 @@ export function createInitialState() {
     conclude: Object.freeze({ level: null, levelReason: '', revealed: false }),
     report: Object.freeze({ automation: null, automationText: '', attribution: null, kvkk: null, revealed: Object.freeze({}) }),
     improve: Object.freeze({ actions: Object.freeze([]), first: null, revealed: false }),
+    learning: Object.freeze({ pre: null, post: null, preSkipped: false }),
+    // Chapter 7: ids of the six-month stories the player has walked to (kept across a resume).
+    after: Object.freeze({ seen: Object.freeze([]) }),
   });
 }
 

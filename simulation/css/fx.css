@@ -1,4 +1,4 @@
-/* ---------- ambient route network behind the page ---------- */
+/* ---------- ambient network behind the page ---------- */
 .ambient-canvas {
   position: fixed;
   inset: 0;
@@ -12,9 +12,9 @@
 :root[data-theme="light"] .ambient-canvas { opacity: 0.22; }
 .app-shell { position: relative; z-index: 1; }
 
-/* ---------- truck on the process map ---------- */
+/* ---------- campus shuttle bus on the process map ---------- */
 .route::after { width: calc((100% - 100% / 7) * var(--progress) / 100); }
-.truck-lane {
+.bus-lane {
   position: absolute;
   left: calc(100% / 14);
   right: calc(100% / 14);
@@ -22,19 +22,21 @@
   height: 0;
   pointer-events: none;
 }
-.route-truck {
+.route-bus {
   position: absolute;
   left: calc(var(--progress) * 1%);
   transform: translateX(-50%);
   transition: left 900ms var(--ease);
   filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
 }
-.route-truck svg { display: block; animation: truck-bob 1.4s ease-in-out infinite; }
-.truck-body { fill: var(--player); }
-.truck-cab { fill: #ffb27a; }
-.truck-wheel { fill: #0d1a2b; stroke: #8fa3b8; stroke-width: 1; }
-@keyframes truck-bob { 50% { transform: translateY(-1px); } }
-body[data-step="0"] .route-truck { opacity: 0; }
+.route-bus svg { display: block; animation: bus-bob 1.4s ease-in-out infinite; }
+.bus-body { fill: var(--player); }
+.bus-stripe { fill: #ffb27a; }
+.bus-window { fill: #0d1a2b; opacity: 0.82; }
+.bus-door { fill: #0d1a2b; opacity: 0.55; }
+.bus-wheel { fill: #0d1a2b; stroke: #8fa3b8; stroke-width: 1; }
+@keyframes bus-bob { 50% { transform: translateY(-1px); } }
+body[data-step="0"] .route-bus { opacity: 0; }
 
 /* ---------- "filed" stamp on locked decisions ---------- */
 .verdict-filed { position: relative; padding-right: 128px; overflow: clip; }
@@ -82,5 +84,5 @@ body[data-step="0"] .route-truck { opacity: 0; }
 @keyframes radar-grow { from { transform: scale(0.2); opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .route-truck svg { animation: none; }
+  .route-bus svg { animation: none; }
 }

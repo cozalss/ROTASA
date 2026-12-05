@@ -17,14 +17,14 @@ const LAZY = {
 
 // Chapter card titles from docs/GAME-DESIGN.md, used when a module has no meta.
 export const CARDS = Object.freeze({
-  0: { title: 'Night shift', subtitle: 'Rotaşa’s release 4.1 sent deliveries out at the wrong time. You are the external assessor.' },
+  0: { title: 'Registration week', subtitle: 'Kampüsya’s release 3.4 let students into sections that were already full. You are the external assessor.' },
   1: { title: 'The opening call', subtitle: 'Agree the plan with the CTO: scope, kind of assessment, two interviews.' },
-  2: { title: 'A day at Rotaşa', subtitle: 'One day on site. Collect evidence before the time runs out.' },
+  2: { title: 'A day at Kampüsya', subtitle: 'One day on site. Collect evidence before the time runs out.' },
   3: { title: 'The war room', subtitle: 'Rate each Level 2 goal from the evidence you collected.' },
-  4: { title: 'Weakest link', subtitle: 'Decide what you can honestly say about Rotaşa’s maturity.' },
+  4: { title: 'Weakest link', subtitle: 'Decide what you can honestly say about Kampüsya’s maturity.' },
   5: { title: 'The findings meeting', subtitle: 'Present your findings to the CTO and answer his objections.' },
-  6: { title: 'The plan', subtitle: 'Spend 400 person-hours where they matter most.' },
-  7: { title: 'Six months later', subtitle: 'See what your choices did to Rotaşa, next to the expert’s path.' },
+  6: { title: 'The improvement plan', subtitle: 'Spend 400 person-hours where they matter most.' },
+  7: { title: 'Six months later', subtitle: 'See what your choices did to Kampüsya, next to the expert’s path.' },
 });
 
 const VIEWS = { 3: 'war-room', 4: 'war-room', 5: 'meeting-room', 6: 'war-room', 7: 'overview' };

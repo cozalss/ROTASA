@@ -10,6 +10,12 @@ import { findEvidence, EVIDENCE } from '../js/data/evidence.js';
 import { ANCHORS } from '../js/world/anchors.js';
 import { expertState, planState } from './helpers.js';
 import { createInitialState, patchSlice } from '../js/store.js';
+import { useLanguage, registerDictionary, translate } from '../js/i18n/i18n.js';
+import trParts from '../js/i18n/tr/index.js';
+import keep from '../js/i18n/keep.js';
+
+// Recaps follow the active language; Node may report a Turkish locale.
+useLanguage('en');
 
 describe('joinNames', () => {
   it('joins one, two and many names', () => {
@@ -38,7 +44,7 @@ describe('chapterSummary', () => {
   it('summarises the plan and its match with the expert', () => {
     const line = chapterSummary(expertState(), 1);
     assert.match(line, /all six Level 2 process areas/);
-    assert.match(line, /Deniz Arslan and Kerem Demir/);
+    assert.match(line, /Gamze Aydın and Emre Koç/);
     assert.match(line, /3 of 3 match the expert/);
   });
 
@@ -70,13 +76,13 @@ describe('Chapter 2 hotspots', () => {
   });
 
   it('lists documents, traps, booked interviews and unbooked people', () => {
-    const spots = collectHotspots(planState({ interviews: ['deniz', 'kerem'] }));
+    const spots = collectHotspots(planState({ interviews: ['gamze', 'emre'] }));
     const ids = spots.map((s) => s.id);
     assert.ok(ids.includes('ev-A') && ids.includes('ev-T2'));
     assert.ok(ids.includes('ev-H2') && ids.includes('ev-H4'));
     assert.ok(!ids.includes('ev-H3'));
-    assert.ok(ids.includes('nb-ece') && ids.includes('nb-burak') && ids.includes('nb-onur'));
-    assert.equal(spots.find((s) => s.id === 'nb-ece').state, 'locked');
+    assert.ok(ids.includes('nb-elif') && ids.includes('nb-can') && ids.includes('nb-mert'));
+    assert.equal(spots.find((s) => s.id === 'nb-elif').state, 'locked');
     assert.equal(spots.find((s) => s.id === 'ev-H2').kind, 'person');
     assert.equal(spots.find((s) => s.id === 'ev-T3').kind, 'person');
     assert.equal(spots.find((s) => s.id === 'ev-T1').kind, 'trap');
@@ -112,7 +118,7 @@ describe('Chapter 2 hotspots', () => {
 
   it('parses hotspot ids', () => {
     assert.deepEqual(parseSpot('ev-H2'), { type: 'evidence', id: 'H2' });
-    assert.deepEqual(parseSpot('nb-ece'), { type: 'unbooked', id: 'ece' });
+    assert.deepEqual(parseSpot('nb-elif'), { type: 'unbooked', id: 'elif' });
     assert.deepEqual(parseSpot('outage'), { type: 'outage', id: 'outage' });
     assert.equal(parseSpot('zzz').type, 'unknown');
   });
@@ -124,8 +130,29 @@ describe('Chapter 2 hotspots', () => {
   });
 
   it('counts progress over worthwhile items only', () => {
-    const s = planState({ interviews: ['deniz', 'kerem'], collected: ['A', 'T1', 'H2'] });
+    const s = planState({ interviews: ['gamze', 'emre'], collected: ['A', 'T1', 'H2'] });
     assert.deepEqual(evidenceProgress(s), { done: 2, total: 10 });
     assert.ok(affordableCount(s) > 0);
+  });
+});
+
+describe('chapterSummary in Turkish', () => {
+  it('translates each sentence, with no English left in the recap', () => {
+    [...trParts, keep].forEach(registerDictionary);
+    useLanguage('tr');
+    try {
+      const rookie = expertState({
+        plan: { scope: 'automation', type: 'certificate', interviews: ['elif', 'mert', 'gamze'] },
+        collect: { collected: ['T1', 'A'], outage: 'observe' },
+        improve: { actions: ['envs', 'owner'], first: 'owner' },
+      });
+      const lines = [1, 2, 6].map((step) => translate(chapterSummary(rookie, step)));
+      lines.forEach((line) => assert.doesNotMatch(line, /(You|booked|items|and|First|skipped)/, line));
+      assert.match(lines[0], /^Kapsam: yalnızca test otomasyonu\. Tür: /);
+      assert.match(lines[0], /Elif Şen, Mert Uysal ve 1 tane daha/);
+      assert.match(lines[2], /İlk eylem: bir test süreci sahibi ata/);
+    } finally {
+      useLanguage('en');
+    }
   });
 });

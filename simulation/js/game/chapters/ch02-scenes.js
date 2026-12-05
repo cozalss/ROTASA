@@ -1,5 +1,5 @@
 // Chapter 2 scenes: walking to an item and collecting it (documents, people,
-// time sinks), and the staging outage with Burak. Each scene writes the same
+// time sinks), and the staging outage with Can. Each scene writes the same
 // state as the Collect screen. `alive()` turns false when the chapter ends.
 import { patchSlice, toggleInList } from '../../store.js';
 import { OUTAGE_EVENT } from '../../data/evidence.js';
@@ -14,7 +14,9 @@ import { translate as t } from '../../i18n/i18n.js';
 const EXCERPT_MAX = 150;
 const READ = 'read';
 
-const sentences = (text) => text.match(/[^.!?]+[.!?]+["”’]?/g)?.map((s) => s.trim()) ?? [text];
+// A paragraph as dialogue lines. It is translated whole first (the dictionary
+// holds paragraphs, not their sentences), then split after . ! or ?.
+const sentences = (text) => t(text).split(/(?<=[.!?]["”’]?)\s+/).map((s) => s.trim()).filter(Boolean);
 
 // First readable line of an item, shortened at a word boundary.
 function keyLine(item) {
@@ -48,8 +50,8 @@ export async function documentScene(ctx, alive, item) {
   added(ctx, item);
   ctx.tip('first-document', 'Each item costs time from your day. Documents show what should happen; interviews show what really does.');
   const pick = await talk({
-    speaker: 'narrator', name: `${item.id} · ${item.title}`, role: `${item.nature} · ${item.cost} min`,
-    lines: [item.teaser, `Key line: “${keyLine(item)}”`].filter(Boolean),
+    speaker: 'narrator', name: `${item.id} · ${item.title}`, role: `${t(item.nature)} · ${item.cost} min`,
+    lines: [item.teaser, `${t('Key line')}: “${keyLine(item)}”`].filter(Boolean),
     choices: [{ id: READ, label: 'Read it now', meta: 'Opens the document' }, { id: 'back', label: 'Back to the office' }],
   });
   if (alive() && pick === READ) ctx.openDoc(item.id);
@@ -88,10 +90,10 @@ export function unbookedScene(ctx, personId) {
 
 // ---------- the staging outage ----------
 
-/** Sets the alarm scene: red lights, stressed people, Burak at the staging rack. */
+/** Sets the alarm scene: red lights, stressed people, Can at the staging rack. */
 export function stageOutage(ctx, { alarm = true } = {}) {
   ctx.world.setMood('outage');
-  ctx.world.setPerson('burak', { anchor: OUTAGE_ANCHOR, state: 'stressed' });
+  ctx.world.setPerson('can', { anchor: OUTAGE_ANCHOR, state: 'stressed' });
   ctx.audio.ambience('outage');
   if (alarm) {
     ctx.audio.ui('alarm');
@@ -101,7 +103,7 @@ export function stageOutage(ctx, { alarm = true } = {}) {
 
 export function endOutage(ctx) {
   ctx.world.setMood('evening');
-  ctx.world.setPerson('burak', { anchor: PEOPLE.burak.home, state: PEOPLE.burak.state });
+  ctx.world.setPerson('can', { anchor: PEOPLE.can.home, state: PEOPLE.can.state });
   ctx.audio.ambience('office');
 }
 
@@ -135,15 +137,15 @@ async function observe(ctx, alive) {
   return alive();
 }
 
-/** Burak presents the outage options. Resolves true once a choice is made. */
+/** Can presents the outage options. Resolves true once a choice is made. */
 export async function outageScene(ctx, alive) {
   ctx.world.setView(OUTAGE_ANCHOR);
   const intro = await talk({ speaker: 'narrator', name: '14:10 · Server room', lines: [
     'Alarms in the server room. Staging is down.',
-    'The Integration team’s data migration broke the Routing team’s API tests.',
+    'The Integration team’s data migration broke the Registration team’s API tests.',
   ] });
   if (!alive() || intro === null) return false;
-  const pick = await talk({ speaker: 'burak', lines: [
+  const pick = await talk({ speaker: 'can', lines: [
     'Two teams are arguing in Slack about who may use staging.',
     'I’m bringing it back by hand. How will you use the next hour?',
   ], choices: outageChoices(ctx.store.get()) }, { quick: true });

@@ -1,7 +1,8 @@
-// Outside the windows: a night street with RotaPlan delivery trucks, a side
-// alley with a parked van, and distant city blocks with lit windows.
+// Outside the windows: a night street with Kampüsya campus shuttle buses, a
+// side alley, and distant city blocks with lit windows.
 import { C } from './palette.js';
-import { createMerger } from './geo.js';
+import { createMerger, canvasTexture } from './geo.js';
+import { translate as t } from '../i18n/i18n.js';
 import { plant } from './furniture.js';
 
 const G = -0.5;            // street level (the office slab is raised)
@@ -118,22 +119,28 @@ function dim(hex, f) {
   return (r << 16) | (g << 8) | b;
 }
 
-// ------------------------------------------------------------------ trucks ---
+// ----------------------------------------------------------- shuttle buses ---
+// Bus-local frame: +x is forward, y up, z to the bus's left. Units before scaling.
+const BUS = { half: 1.8, width: 1.12, floor: 0.18 };
+// Light positions [x, y, z]; weather.js reads these for the wet-road streaks.
+export const BUS_LIGHTS = {
+  head: [[BUS.half + 0.02, 0.34, 0.38], [BUS.half + 0.02, 0.34, -0.38]],
+  tail: [[-BUS.half - 0.02, 0.42, 0.42], [-BUS.half - 0.02, 0.42, -0.42]],
+};
+
 export function createTraffic(THREE, parent, glowTex) {
   const body = createMerger(THREE);
-  truckBody(body);
+  busBody(body);
   const lights = createMerger(THREE);
-  lights.box(1.42, 0.38, 0.32, 0.04, 0.1, 0.16, C.headlight);
-  lights.box(1.42, 0.38, -0.32, 0.04, 0.1, 0.16, C.headlight);
-  lights.box(-1.42, 0.45, 0.4, 0.03, 0.12, 0.1, C.taillight);
-  lights.box(-1.42, 0.45, -0.4, 0.03, 0.12, 0.1, C.taillight);
-  const bodyMesh = body.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }), { castShadow: false, receiveShadow: false });
+  busLights(lights);
+  const bodyMesh = body.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.1 }), { castShadow: false, receiveShadow: false });
   const lightMesh = lights.mesh(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), { castShadow: false, receiveShadow: false });
   body.dispose();
   lights.dispose();
+  const sign = destinationSign(THREE);
   const beamGeo = new THREE.PlaneGeometry(3.2, 1.8);
   beamGeo.rotateX(-Math.PI / 2);
-  beamGeo.translate(3.0, 0.02, 0);
+  beamGeo.translate(BUS.half + 1.6, 0.02, 0);
   const beamMat = new THREE.MeshBasicMaterial({
     map: glowTex, color: 0xffe2b0, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
   });
@@ -141,29 +148,29 @@ export function createTraffic(THREE, parent, glowTex) {
     { z: -12.9, dir: 1, speed: 3.2, offsets: [0, 0.45] },
     { z: -14.3, dir: -1, speed: 2.6, offsets: [0.2, 0.7] },
   ];
-  const trucks = [];
+  const buses = [];
   lanes.forEach((lane) => lane.offsets.forEach((o) => {
     const g = new THREE.Group();
     const b = new THREE.Mesh(bodyMesh.geometry, bodyMesh.material);
     const l = new THREE.Mesh(lightMesh.geometry, lightMesh.material);
     const beam = new THREE.Mesh(beamGeo, beamMat);
-    g.add(b, l, beam);
+    g.add(b, l, beam, ...sign.meshes());
     g.rotation.y = lane.dir > 0 ? 0 : Math.PI;
     g.position.set(0, G + 0.01, lane.z);
-    g.userData.size = 0.78;
+    g.userData.size = 0.74;
     parent.add(g);
-    trucks.push({ g, lane, u: o });
+    buses.push({ g, lane, u: o });
   }));
   const span = X_MAX - X_MIN;
   return {
-    groups: trucks.map((t) => t.g),
+    groups: buses.map((v) => v.g),
     update(dt) {
-      trucks.forEach((t) => {
-        t.u = (t.u + (dt * t.lane.speed) / span) % 1;
-        const x = t.lane.dir > 0 ? X_MIN + t.u * span : X_MAX - t.u * span;
+      buses.forEach((v) => {
+        v.u = (v.u + (dt * v.lane.speed) / span) % 1;
+        const x = v.lane.dir > 0 ? X_MIN + v.u * span : X_MAX - v.u * span;
         const edge = Math.min(x - X_MIN, X_MAX - x);
-        t.g.position.x = x;
-        t.g.scale.setScalar(t.g.userData.size * Math.max(0.001, Math.min(1, edge / 1.2)));
+        v.g.position.x = x;
+        v.g.scale.setScalar(v.g.userData.size * Math.max(0.001, Math.min(1, edge / 1.2)));
       });
     },
     dispose() {
@@ -171,20 +178,101 @@ export function createTraffic(THREE, parent, glowTex) {
       bodyMesh.material.dispose();
       lightMesh.geometry.dispose();
       lightMesh.material.dispose();
+      sign.dispose();
       beamGeo.dispose();
       beamMat.dispose();
     },
   };
 }
 
-function truckBody(m) {
-  m.box(-0.35, 0.28, 0, 2.1, 1.25, 1.12, C.truckBody);
-  m.box(-0.35, 0.62, 0.565, 1.9, 0.16, 0.01, C.truckCab);
-  m.box(-0.35, 0.62, -0.565, 1.9, 0.16, 0.01, C.truckCab);
-  m.box(1.05, 0.28, 0, 0.75, 0.92, 1.06, C.truckCab);
-  m.box(1.25, 0.72, 0, 0.36, 0.38, 1.0, 0x0f1a26, { z: 0.35 });
-  m.box(0.4, 0.15, 0, 2.9, 0.16, 0.9, C.trim);
-  [[-1.0, 0.5], [-1.0, -0.5], [1.05, 0.5], [1.05, -0.5]].forEach(([x, z]) => {
-    m.cyl(x, 0.1, z, 0.17, 0.14, C.tyre, 10, { x: Math.PI / 2 });
+// A long box body: cream skirt, teal belt line, a dark window band with white
+// pillars, a roof with an air-conditioning pod, bumpers and four wheels.
+function busBody(m) {
+  const { half, width, floor } = BUS;
+  const len = half * 2;
+  const side = width / 2;
+  m.box(0, floor, 0, len, 0.56, width, C.busBody);
+  m.box(0, floor + 0.3, 0, len + 0.01, 0.1, width + 0.01, C.busStripe);
+  m.box(0, floor + 0.56, 0, len - 0.04, 0.42, width - 0.02, C.busGlass);
+  m.box(0, floor + 0.98, 0, len, 0.1, width, C.busBody);
+  m.box(0.05, floor + 1.08, 0, len - 0.16, 0.04, width - 0.1, C.busRoof);
+  m.box(-0.35, floor + 1.12, 0, 1.05, 0.12, 0.72, C.busRoof);
+  // Window pillars on both sides (the side windows themselves are lit, in busLights).
+  for (let x = -half + 0.08; x <= half - 0.5; x += 0.56) {
+    [side + 0.006, -side - 0.006].forEach((z) => m.box(x, floor + 0.56, z, 0.07, 0.42, 0.012, C.busBody));
+  }
+  // Front: windscreen, sign housing, bumper. Rear: window and bumper.
+  m.box(half - 0.01, floor + 0.5, 0, 0.03, 0.46, width - 0.12, C.busGlass);
+  m.box(half - 0.01, floor + 0.98, 0, 0.04, 0.16, width - 0.14, 0x0a0f15);
+  m.box(half - 0.06, 0.1, 0, 0.16, 0.14, width + 0.02, C.trim);
+  m.box(-half + 0.06, 0.1, 0, 0.16, 0.14, width + 0.02, C.trim);
+  m.box(-half + 0.01, floor + 0.6, 0, 0.03, 0.3, width - 0.3, C.busGlass);
+  // Wheel arches and wheels.
+  [-half + 0.62, half - 0.68].forEach((x) => {
+    [side, -side].forEach((z) => {
+      m.box(x, 0.02, z, 0.5, 0.3, 0.02, 0x0b1118);
+      m.cyl(x, 0.19, z * 0.92, 0.19, 0.16, C.tyre, 12, { x: Math.PI / 2 });
+      m.cyl(x, 0.19, z * 0.99, 0.09, 0.02, C.metal, 10, { x: Math.PI / 2 });
+    });
   });
+}
+
+// Unlit parts: warm interior behind the side windows, the door, head and tail lights.
+function busLights(l) {
+  const { half, width, floor } = BUS;
+  const side = width / 2 + 0.002;
+  [side, -side].forEach((z) => l.box(-0.12, floor + 0.6, z, half * 2 - 0.62, 0.34, 0.004, C.busWindow));
+  // Door on the right-hand (-z) side, near the front: a lit, full-height panel.
+  l.box(half - 0.36, 0.12, -side - 0.002, 0.42, 0.86, 0.004, C.busWindow);
+  BUS_LIGHTS.head.forEach(([x, y, z]) => l.box(x - 0.02, y - 0.05, z, 0.04, 0.1, 0.18, C.headlight));
+  BUS_LIGHTS.tail.forEach(([x, y, z]) => l.box(x + 0.02, y - 0.06, z, 0.03, 0.14, 0.1, C.taillight));
+}
+
+// The amber LED destination sign, "KAMPÜS", on the front and on both sides.
+function destinationSign(THREE) {
+  const { half, width, floor } = BUS;
+  const tex = canvasTexture(THREE, 256, 48, paintSign);
+  const mat = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
+  const front = new THREE.PlaneGeometry(width - 0.2, 0.13);
+  const side = new THREE.PlaneGeometry(0.8, 0.12);
+  const place = [
+    [front, half + 0.012, floor + 1.06, 0, Math.PI / 2],
+    [side, half - 0.62, floor + 1.035, width / 2 + 0.008, 0],
+    [side, half - 0.62, floor + 1.035, -width / 2 - 0.008, Math.PI],
+  ];
+  return {
+    meshes: () => place.map(([geo, x, y, z, yaw]) => {
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(x, y, z);
+      mesh.rotation.y = yaw;
+      return mesh;
+    }),
+    dispose() {
+      front.dispose();
+      side.dispose();
+      tex.dispose();
+      mat.dispose();
+    },
+  };
+}
+
+function paintSign(g, w, h) {
+  g.fillStyle = '#050608';
+  g.fillRect(0, 0, w, h);
+  g.fillStyle = '#ffb45e';
+  g.fillRect(6, 7, 40, h - 14);
+  g.font = `800 ${Math.round(h * 0.5)}px 'JetBrains Mono', Consolas, monospace`;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillStyle = '#050608';
+  g.fillText('18', 26, h / 2 + 1);
+  g.shadowColor = 'rgba(255,180,94,0.9)';
+  g.shadowBlur = 8;
+  g.fillStyle = '#ffc46e';
+  g.font = `800 ${Math.round(h * 0.62)}px 'Public Sans', 'Segoe UI', system-ui, sans-serif`;
+  g.fillText(t('KAMPÜS'), (w + 46) / 2, h / 2 + 1);
+  g.shadowBlur = 0;
+  // Dot-matrix look: dark gaps between the LED rows.
+  g.fillStyle = 'rgba(5,6,8,0.45)';
+  for (let y = 0; y < h; y += 3) g.fillRect(0, y, w, 1);
 }

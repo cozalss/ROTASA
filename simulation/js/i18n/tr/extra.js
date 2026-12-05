@@ -28,7 +28,20 @@ export default {
   "Activity": "Etkinlik",
   "In your bag · click to read": "Çantanda · okumak için tıkla",
   "done": "tamamlandı",
-  "locked": "kilitli"
+  "locked": "kilitli",
+  "why?": "neden?",
+  "document": "belge",
+  "record": "kayıt",
+  "account": "derleme",
+  "interview": "görüşme",
+  "observation": "gözlem",
+  "weakest": "en zayıf",
+  "Actions": "Eylemler",
+  "Automation objection": "Otomasyon itirazı",
+  "Test data finding": "Test verisi bulgusu",
+  "Key line": "Öne çıkan satır",
+  "something else": "başka bir sonuç",
+  "and": "ve"
  },
  "templates": [
   [
@@ -66,6 +79,10 @@ export default {
   [
    "{0} TRY left",
    "{0} TL kaldı"
+  ],
+  [
+   "and {0} more",
+   "ve {0} tane daha"
   ]
  ]
 };

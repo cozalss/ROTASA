@@ -18,7 +18,7 @@ export const EVIDENCE_ANCHORS = Object.freeze({
 });
 
 export const PERSON_ANCHORS = Object.freeze({
-  deniz: 'qa-desk', kerem: 'po-desk', ece: 'routing-desk', burak: 'devops-corner', onur: 'field-desk',
+  gamze: 'qa-desk', emre: 'po-desk', elif: 'routing-desk', can: 'devops-corner', mert: 'field-desk',
 });
 
 export const isOutageTriggered = (state) => state.collect.collected.length >= OUTAGE_TRIGGER;
@@ -66,7 +66,7 @@ function unbookedSpot(person) {
 }
 
 const OUTAGE_SPOT = Object.freeze({
-  id: 'outage', anchor: OUTAGE_ANCHOR, label: 'Staging is down', sublabel: 'Talk to Burak · decide now', kind: 'event', state: 'available',
+  id: 'outage', anchor: OUTAGE_ANCHOR, label: 'Staging is down', sublabel: 'Talk to Can · decide now', kind: 'event', state: 'available',
 });
 const EXIT_SPOT = Object.freeze({
   id: 'exit', anchor: EXIT_ANCHOR, label: 'End the day', sublabel: 'Go to Chapter 3: rate the goals', kind: 'exit', state: 'available',

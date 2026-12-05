@@ -28,15 +28,17 @@ function svg(tag, attrs, ...children) {
   return el;
 }
 
-function truck() {
+// A small campus shuttle bus. The CSS class names are shared with the old
+// truck styles (body colour, window tint, wheels), so the look stays the same.
+function bus() {
   return svg('svg', { viewBox: '0 0 34 20', width: 34, height: 20, class: 'g-chapter-truck', 'aria-hidden': 'true' },
-    svg('rect', { x: 1, y: 3, width: 20, height: 11, rx: 1.5, class: 'g-truck-body' }),
-    svg('path', { d: 'M21 6.5h6l5 5V14H21z', class: 'g-truck-cab' }),
-    svg('circle', { cx: 7, cy: 15.5, r: 2.6, class: 'g-truck-wheel' }),
+    svg('rect', { x: 1, y: 3, width: 31, height: 11, rx: 2.5, class: 'g-truck-body' }),
+    svg('path', { d: 'M4 5.5h5v3.5H4zM11 5.5h5v3.5h-5zM18 5.5h5v3.5h-5zM25 5.5h4.5l1 3.5H25z', class: 'g-truck-cab' }),
+    svg('circle', { cx: 8, cy: 15.5, r: 2.6, class: 'g-truck-wheel' }),
     svg('circle', { cx: 26, cy: 15.5, r: 2.6, class: 'g-truck-wheel' }));
 }
 
-// Seven stops, one per step; the truck drives from the previous stop to this one.
+// Seven stops, one per step; the shuttle bus drives from the previous stop to this one.
 function route(number) {
   const n = Math.max(0, Math.min(STOPS, Number(number) || 0));
   const to = n === 0 ? 0 : (n - 1) / (STOPS - 1);
@@ -48,7 +50,7 @@ function route(number) {
   return h('div', { class: 'g-chapter-route', 'aria-hidden': 'true', style: { '--from': from.toFixed(3), '--to': to.toFixed(3) } },
     h('span', { class: 'g-chapter-line' }),
     stops,
-    h('span', { class: 'g-chapter-lane' }, truck()));
+    h('span', { class: 'g-chapter-lane' }, bus()));
 }
 
 function label(number) {

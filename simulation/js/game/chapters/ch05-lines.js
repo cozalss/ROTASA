@@ -1,4 +1,4 @@
-// Chapter 5 script: Murat's three objections (his words from the report
+// Chapter 5 script: Tolga's three objections (his words from the report
 // screen), the options from decisions.js, and his short reactions. The
 // reactions are staging only: they follow the expert feedback for each option
 // and add no case facts.
@@ -25,19 +25,19 @@ export const REACTIONS = Object.freeze({
   attribution: {
     names: 'Thank you. I will have a word with them.',
     refuse: 'Fine. Roles and process areas, then. I can work with that.',
-    hint: 'Routing. That narrows it down nicely.',
+    hint: 'Registration. That narrows it down nicely.',
   },
   kvkk: {
     keep: 'Keep it under Test Environment, then. And tell me what fixing it would cost.',
-    verbal: 'Good. Tell Burak in person and keep the report clean.',
+    verbal: 'Good. Tell Can in person and keep the report clean.',
     drop: 'Thank you. A test report should be about testing.',
   },
 });
 
-export const NO_DATA_LINE = 'Murat has no third objection. You never learned how staging data is made: no pipeline notes (F), no DevOps interview (H5).';
-export const KEREM_LINE = 'If I knew which areas were barely tested, my decisions might change.';
+export const NO_DATA_LINE = 'Tolga has no third objection. You never learned how staging data is made: no pipeline notes (F), no DevOps interview (H5).';
+export const EMRE_LINE = 'If I knew which areas were barely tested, my decisions might change.';
 export const MISSING_E_NOTE = 'You did not collect the metrics spreadsheet (Document E).';
-export const REPLY_TOAST = 'Write your reply to Murat in the dossier (at least 40 characters), then lock it.';
+export const REPLY_TOAST = 'Write your reply to Tolga in the dossier (at least 40 characters), then lock it.';
 
 /** Objections this player must answer: the test data one only if F or H5 was collected. */
 export function requiredKeys(state) {

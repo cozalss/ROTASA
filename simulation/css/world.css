@@ -170,3 +170,20 @@ body:not([data-world="explore"]) .world-overlay { display: none; }
   .world-bubble { animation: none; }
   body[data-world="backdrop"] .world-canvas { transform: none; }
 }
+
+/* Phones: smaller name plates that stop at a readable width instead of
+   spreading across the office (the full text stays in the aria-label). */
+@media (max-width: 760px) {
+  .world-hotspot-label {
+    min-width: 0;
+    width: max-content;
+    max-width: min(190px, 56vw);
+    padding: 4px 8px 5px;
+  }
+  .world-hotspot-title { font-size: 0.75rem; }
+  .world-hotspot-sub { font-size: 0.625rem; }
+  .world-hotspot-title, .world-hotspot-sub { overflow: hidden; text-overflow: ellipsis; }
+  .world-nametag { padding: 2px 7px 3px; }
+  .world-nametag-name { font-size: 0.6875rem; }
+  .world-nametag-role { font-size: 0.5625rem; }
+}

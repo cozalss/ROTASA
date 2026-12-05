@@ -4,6 +4,8 @@ import { h } from '../ui/dom.js';
 import { gameLayer } from './toast.js';
 import { ui as sound } from './audio.js';
 import { reducedMotion, leave, trapTab } from './panel.js';
+import { keepCase } from './learning.js';
+import { translate as t } from '../i18n/i18n.js';
 
 const RECAP_MS = 3600;
 const RECAP_MS_REDUCED = 3000;
@@ -81,8 +83,9 @@ function verdictCard({ decision, match, yours, expertTitle, feedback, why, conse
   const tone = match ? 'good' : 'warn';
   return h('section', { class: `gd-verdict gd-verdict-${tone}`, role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'gd-verdict-title' },
     h('span', { class: 'gd-stamp', 'aria-hidden': 'true' }, match ? 'Matches expert' : 'Filed'),
-    h('p', { class: 'gd-verdict-kicker' }, `${decision} · locked`),
-    h('h2', { class: 'gd-verdict-title', id: 'gd-verdict-title' }, match ? 'Same choice as the expert.' : `The expert chose: ${expertTitle}`),
+    // Both parts translated on their own; the kicker and title are uppercase in CSS.
+    h('p', { class: 'gd-verdict-kicker' }, `${t(decision)} · ${t('locked')}`),
+    h('h2', { class: 'gd-verdict-title', id: 'gd-verdict-title' }, keepCase(match ? 'Same choice as the expert.' : `The expert chose: ${expertTitle}`)),
     yours ? h('p', { class: 'gd-verdict-yours' }, h('b', {}, 'You chose: '), yours) : null,
     feedback ? h('p', { class: 'gd-verdict-text' }, feedback) : null,
     !match && why ? h('p', { class: 'gd-verdict-why' }, h('b', {}, 'Why the expert chose it: '), why) : null,
@@ -94,6 +97,25 @@ function verdictCard({ decision, match, yours, expertTitle, feedback, why, conse
 
 let cta = null;
 let ctaHandler = null;
+let ctaObserver = null;
+
+// Publishes the CTA's height as --gd-cta-h on <html>, so panels and notices
+// that share the bottom edge (the Chapter 2 evidence list, toasts) sit above it.
+function trackCtaHeight(el) {
+  ctaObserver?.disconnect();
+  ctaObserver = null;
+  const root = document.documentElement;
+  if (!el) {
+    root.style.removeProperty('--gd-cta-h');
+    return;
+  }
+  const publish = () => root.style.setProperty('--gd-cta-h', `${Math.ceil(el.offsetHeight)}px`);
+  publish();
+  if (typeof ResizeObserver === 'function') {
+    ctaObserver = new ResizeObserver(publish);
+    ctaObserver.observe(el);
+  }
+}
 
 /** Shows (or replaces) the pulsing Continue button; null hides it. opts: { label, hint, onClick } */
 export function setCta(opts) {
@@ -101,6 +123,7 @@ export function setCta(opts) {
   if (!opts) {
     cta?.remove();
     cta = null;
+    trackCtaHeight(null);
     return;
   }
   const key = `${opts.label}|${opts.hint ?? ''}`;
@@ -113,4 +136,5 @@ export function setCta(opts) {
     opts.hint ? h('p', { class: 'gd-cta-hint' }, opts.hint) : null,
     btn);
   gameLayer().append(cta);
+  trackCtaHeight(cta);
 }

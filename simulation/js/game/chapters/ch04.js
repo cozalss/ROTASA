@@ -27,8 +27,8 @@ export function ratingsLine(ml) {
 // What the chosen statement will do in the meeting (≤ 25 words).
 export const LEVEL_LINES = Object.freeze({
   'level1-indicative': 'And you labelled it indicative. That is exactly what an informal assessment can say.',
-  'level1-formal': 'Right level, risky label: an informal assessment gives no formal rating, and Murat may quote yours as one.',
-  level2: '“Close to Level 2” will be heard as a promise. Expect Murat to hold you to it.',
+  'level1-formal': 'Right level, risky label: an informal assessment gives no formal rating, and Tolga may quote yours as one.',
+  level2: '“Close to Level 2” will be heard as a promise. Expect Tolga to hold you to it.',
   none: 'You do have enough to say Level 2 is not reached. Informal findings need no corroboration.',
 });
 

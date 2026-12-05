@@ -4,7 +4,7 @@
 import * as audio from './audio.js';
 import { getLang } from '../i18n/i18n.js';
 
-const STORE_KEY = 'rotasa-settings-v1';
+const STORE_KEY = 'kampusya-settings-v1';
 
 export const TEXT_SPEEDS = Object.freeze({ slow: 40, normal: 90, instant: Infinity });
 

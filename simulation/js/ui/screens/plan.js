@@ -15,13 +15,13 @@ const DECISIONS = [
 ];
 
 const ORG = [
-  ['CTO', 'Murat Kaya; all technical teams report to him'],
-  ['Routing team', '8 developers, 1 test engineer'],
-  ['Field team', '7 developers, 1 test engineer'],
+  ['CTO', 'Tolga Erdem; all technical teams report to him'],
+  ['Registration team', '8 developers, 1 test engineer'],
+  ['Mobile team', '7 developers, 1 test engineer'],
   ['Integration team', '6 developers, 1 test engineer'],
-  ['QA lead', 'Deniz Arslan; also tests in Routing'],
-  ['DevOps', 'Burak Şahin; CI/CD and environments'],
-  ['Product owners', 'Kerem Demir (Routing, Integration), Aylin Çelik (Field)'],
+  ['QA lead', 'Gamze Aydın; also tests in Registration'],
+  ['DevOps', 'Can Polat; CI/CD and environments'],
+  ['Product owners', 'Emre Koç (Registration, Integration), Derya Güneş (Mobile)'],
 ];
 
 const QUADRANTS = [
@@ -134,12 +134,12 @@ function scopeDecision(plan, ctx) {
   return decisionCard(d, plan, {
     ctx,
     title: 'What will you assess?',
-    situation: situationBox('Opening call · Murat Kaya, CTO', 'I think if we increase automation, Level 2 will follow.',
-      'The goal he set is TMMi Level 2 in 12 months. Release 4.1 was built by all three teams together.'),
+    situation: situationBox('Opening call · Tolga Erdem, CTO', 'I think if we increase automation, Level 2 will follow.',
+      'The goal he set is TMMi Level 2 in 12 months. Release 3.4 was built by all three teams together.'),
     body: [
       singleChoice(d, plan, ctx, SCOPE_OPTIONS),
-      designerNote('Requirement · Decision affects later steps',
-        `Automation only makes every Level 2 process area Not Rated (NR) in Step 4, so no level can be concluded. Level 2 and 3 removes ${LEVEL3_SCOPE_PENALTY} minutes from the Step 2 time window. Step 7 shows the six-month consequence of each scope.`),
+      designerNote('Design · Decision affects later steps',
+        `Automation only makes every Level 2 process area Not Rated (NR) in Step 4, so no level can be concluded. Level 2 and 3 removes ${LEVEL3_SCOPE_PENALTY} minutes from the Step 2 time budget. Step 7 shows the six-month consequence of each scope.`),
     ],
     canLock: Boolean(plan.scope),
     lockLabel: 'Lock scope',
@@ -158,9 +158,9 @@ function typeDecision(plan, ctx) {
   return decisionCard(d, plan, {
     ctx,
     title: 'What kind of result will you deliver?',
-    situation: situationBox('Opening call · Murat Kaya, CTO',
-      'We need a certificate we can show customers.',
-      'One customer’s supplier assessment questionnaire asks: “Has your test process been assessed against a maturity model?”'),
+    situation: situationBox('Opening call · Tolga Erdem, CTO',
+      'We need a certificate we can show the universities.',
+      'Some university tenders already ask: “Has your test process been assessed against a maturity model?”'),
     body: [formalVsInformal(), singleChoice(d, plan, ctx, TYPE_OPTIONS)],
     canLock: Boolean(plan.type),
     lockLabel: 'Lock assessment type',
@@ -214,7 +214,7 @@ function interviewDecision(plan, ctx) {
       h('p', { class: 'plan-note' },
         h('strong', {}, 'Booked people only. '),
         'In Step 2 you can interview only the people you book now. Everyone else reaches you through documents.'),
-      designerNote('Requirement · Decision changes later steps', 'Only booked people appear in Step 2. Booking the product owner also changes the Step 7 outcome for release decisions.'),
+      designerNote('Design · Decision changes later steps', 'Only booked people appear in Step 2. Booking the product owner also changes the Step 7 outcome for release decisions.'),
     ],
     canLock: chosen.length === INTERVIEW_SLOTS,
     lockLabel: 'Lock interview plan',
@@ -233,10 +233,10 @@ function interviewResult(chosen) {
 function caseAtAGlance() {
   return h('section', { class: 'panel plan-glance', 'aria-labelledby': 'plan-glance-title' },
     h('p', { class: 'eyebrow' }, 'Case at a glance'),
-    h('h2', { id: 'plan-glance-title', class: 'panel-title' }, 'Who is who at Rotaşa'),
+    h('h2', { id: 'plan-glance-title', class: 'panel-title' }, 'Who is who at Kampüsya'),
     h('dl', { class: 'plan-org' },
       ORG.map(([unit, people]) => h('div', {}, h('dt', {}, unit), h('dd', {}, people)))),
-    h('p', { class: 'muted plan-glance-foot' }, 'Scrum, two-week sprints. A major release every six sprints. 4.2 runs in Sprints 37–42.'));
+    h('p', { class: 'muted plan-glance-foot' }, 'Scrum, two-week sprints. A major release every six sprints. 3.5 runs in Sprints 37–42.'));
 }
 
 function stakeholderConcept() {

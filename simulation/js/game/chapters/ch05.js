@@ -1,5 +1,5 @@
-// Chapter 5 · The findings meeting. Murat (and Kerem, if he was interviewed)
-// sit in the meeting room. Murat opens according to the Step 1 assessment
+// Chapter 5 · The findings meeting. Tolga (and Emre, if he was interviewed)
+// sit in the meeting room. Tolga opens according to the Step 1 assessment
 // type, then raises three objections. Answers are chosen in the dialogue and
 // written into the same state keys report.js uses; the automation reply is
 // written and locked in the dossier. State is the source of truth: a lock
@@ -7,35 +7,35 @@
 import { patchSlice, setKey } from '../../store.js';
 import { opener } from '../../ui/screens/report-parts.js';
 import { worldOn, withWorld, clearWorld, stamp, tipOnce, newlyTrue } from './kit.js';
-import { KEYS, OBJECTIONS, REACTIONS, NO_DATA_LINE, KEREM_LINE, REPLY_TOAST,
+import { KEYS, OBJECTIONS, REACTIONS, NO_DATA_LINE, EMRE_LINE, REPLY_TOAST,
   requiredKeys, nextObjection, choicesFor, comparison } from './ch05-lines.js';
 
 const FOCUS_TRIES = 12;
 const FOCUS_GAP_MS = 80;
 const WALK_CAP_MS = 4500;
-const HOME = { murat: ['cto-office', 'typing'], kerem: ['po-desk', 'idle'] };
+const HOME = { tolga: ['cto-office', 'typing'], emre: ['po-desk', 'idle'] };
 
 const st = { ctx: null, prev: {}, open: null, started: false, finished: false };
 
 export const meta = {
   step: 5,
   title: 'The findings meeting',
-  subtitle: 'Murat reads your findings. He will push back three times.',
+  subtitle: 'Tolga reads your findings. He will push back three times.',
   objective(state) {
     const keys = requiredKeys(state);
     const done = keys.filter((k) => state.report.revealed[k]).length;
     const { automation, revealed } = state.report;
-    let text = `Answer Murat’s objections · ${done} of ${keys.length}`;
-    if (automation && !revealed.automation) text = 'Write your reply to Murat in the dossier, then lock it.';
+    let text = `Answer Tolga’s objections · ${done} of ${keys.length}`;
+    if (automation && !revealed.automation) text = 'Write your reply to Tolga in the dossier, then lock it.';
     if (done >= keys.length) text = 'Meeting over. Continue to the plan.';
     return { text, done, total: keys.length };
   },
 };
 
-const keremAttends = (state) => state.plan.interviews.includes('kerem');
+const emreAttends = (state) => state.plan.interviews.includes('emre');
 const getState = () => st.ctx.store.get();
 
-// Murat's opening line and the verdict under it, from the dossier's own opener.
+// Tolga's opening line and the verdict under it, from the dossier's own opener.
 function openerParts(type) {
   const node = opener(type);
   if (!node) return null;
@@ -45,10 +45,10 @@ function openerParts(type) {
   return { line, head: verdict?.querySelector('strong')?.textContent ?? '', tone };
 }
 
-function murat(lines, extra = {}) {
-  withWorld(st.ctx, (w) => w.setPerson('murat', { state: 'talking' }));
+function tolga(lines, extra = {}) {
+  withWorld(st.ctx, (w) => w.setPerson('tolga', { state: 'talking' }));
   const close = st.ctx.dialogue({
-    speaker: 'murat', lines, ...extra,
+    speaker: 'tolga', lines, ...extra,
     onClose: () => { idle(); extra.onClose?.(); },
     onChoose: (id) => { idle(); extra.onChoose?.(id); },
   });
@@ -57,7 +57,7 @@ function murat(lines, extra = {}) {
 }
 
 function idle() {
-  withWorld(st.ctx, (w) => w.setPerson('murat', { state: 'idle' }));
+  withWorld(st.ctx, (w) => w.setPerson('tolga', { state: 'idle' }));
 }
 
 // ---------- staging ----------
@@ -69,8 +69,8 @@ function seatPeople(state) {
     w.setMode('explore');
     w.setMood('evening');
     w.setView('meeting-room');
-    w.setPerson('murat', { anchor: 'meeting-room', state: 'idle', facing: 'assessor' });
-    if (keremAttends(state)) w.setPerson('kerem', { anchor: 'meeting-room', state: 'idle', facing: 'assessor' });
+    w.setPerson('tolga', { anchor: 'meeting-room', state: 'idle', facing: 'assessor' });
+    if (emreAttends(state)) w.setPerson('emre', { anchor: 'meeting-room', state: 'idle', facing: 'assessor' });
     return w.setPerson('assessor', { anchor: 'meeting-room', state: 'idle' });
   });
   setSpot();
@@ -80,7 +80,7 @@ function seatPeople(state) {
 
 function setSpot() {
   withWorld(st.ctx, (w) => w.setHotspots([{
-    id: 'murat-meeting', anchor: 'meeting-room', kind: 'person', label: 'Murat Kaya',
+    id: 'tolga-meeting', anchor: 'meeting-room', kind: 'person', label: 'Tolga Erdem',
     sublabel: st.finished ? 'Meeting over' : 'Continue the meeting', state: st.finished ? 'done' : 'available',
   }], () => { if (!st.finished) resume(); }));
 }
@@ -94,7 +94,7 @@ function start() {
   const parts = KEYS.some((k) => state.report.revealed[k]) ? null : openerParts(state.plan.type);
   if (!parts) return resume();
   if (parts.head) st.ctx.toast(parts.head, parts.tone);
-  if (keremAttends(state)) withWorld(st.ctx, (w) => w.say('kerem', KEREM_LINE));
+  if (emreAttends(state)) withWorld(st.ctx, (w) => w.say('emre', EMRE_LINE));
   ask(nextObjection(state), [parts.line]);
 }
 
@@ -102,7 +102,7 @@ function ask(key, before = []) {
   const state = getState();
   if (!key) return finish();
   if (key === 'automation' && state.report.automation) return askForReply();
-  murat([...before, OBJECTIONS[key].line], {
+  tolga([...before, OBJECTIONS[key].line], {
     choices: choicesFor(key, state),
     onChoose: (id) => answer(key, id),
     onClose: paused,
@@ -111,7 +111,7 @@ function ask(key, before = []) {
 
 function paused() {
   if (!st.ctx) return;
-  const how = worldOn(st.ctx) ? 'Click Murat to go on, or answer in the dossier.' : 'Answer in the dossier when you are ready.';
+  const how = worldOn(st.ctx) ? 'Click Tolga to go on, or answer in the dossier.' : 'Answer in the dossier when you are ready.';
   st.ctx.toast(`Meeting paused. ${how}`, 'info');
 }
 
@@ -146,7 +146,7 @@ function react(key, state) {
   const id = state.report[key];
   const cmp = comparison(key, id);
   st.ctx.toast(cmp.text, cmp.tone);
-  murat([REACTIONS[key][id] ?? '…'], { onClose: resume });
+  tolga([REACTIONS[key][id] ?? '…'], { onClose: resume });
 }
 
 function resume() {

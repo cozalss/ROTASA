@@ -204,7 +204,7 @@ export function goalCard(state, ctx, goal) {
     ratingScale(ctx, goal, rating, revealed),
     isReasoned ? (revealed ? reveal(state, goal) : reasonForm(state, ctx, goal)) : null,
     isReasoned
-      ? designerNote(`Requirement · Written reasoning (${reasonedIndex + 1} of 2)`,
+      ? designerNote(`Design · Written reasoning (${reasonedIndex + 1} of 2)`,
         'The player justifies a rating in free text, locks it, and then sees the expert’s rating and reasoning side by side, with a check of which key points and key evidence they used.')
       : null);
 }

@@ -1,5 +1,8 @@
 // Canvas artwork for screens, boards and paper props. Each painter takes a 2D
 // context and its size. Colours are literal: they are pixels, not CSS.
+// Words drawn here go through translate(), like every other player-facing string
+// (monospaced code and ids are left alone).
+import { translate as t } from '../i18n/i18n.js';
 
 const MONO = "'JetBrains Mono', Consolas, monospace";
 const SANS = "'Public Sans', 'Segoe UI', system-ui, sans-serif";
@@ -26,7 +29,7 @@ function text(g, str, x, y, size, color, font = SANS, weight = 600, align = 'lef
   g.fillStyle = color;
   g.textAlign = align;
   g.textBaseline = 'middle';
-  g.fillText(str, x, y);
+  g.fillText(font === MONO ? str : t(str), x, y);
 }
 
 function bar(g, x, y, w, h, color) {
@@ -54,18 +57,19 @@ export function paintCode(seed, offset = 0) {
   };
 }
 
-export function paintRoutingCode(g, w, h) {
+// T1: the last-seat fix in the registration engine.
+export function paintRegistrationCode(g, w, h) {
   screenBase(g, w, h, '#0f1824', '#0a121b');
   bar(g, 0, 0, w, 22, '#1a2838');
-  text(g, 'time_window.py — routing-engine', 10, 11, 12, '#9fb0c3', MONO, 400);
+  text(g, 'seat_lock.py — registration-engine', 10, 11, 12, '#9fb0c3', MONO, 400);
   const lines = [
-    ['def ', '#c792ea', 'fits_window(stop, eta):', '#d0d8e2'],
-    ['  start, end = stop.window', '#d0d8e2'],
-    ['  # TODO: windows over midnight?', '#6f8296'],
-    ['  return start <= eta <= end', '#d0d8e2'],
-    ['', ''],
-    ['def ', '#c792ea', 'test_window_22_to_02():', '#7fd1c7'],
-    ['  assert fits(22:00, 01:30)', '#ffb45e'],
+    ['def ', '#c792ea', 'register(student, section):', '#d0d8e2'],
+    ['  with section.lock():', '#ffb45e'],
+    ['    if section.taken >= section.quota:', '#d0d8e2'],
+    ['      raise SectionFull()', '#d0d8e2'],
+    ['    section.taken += 1', '#d0d8e2'],
+    ['def ', '#c792ea', 'test_last_seat_twice():', '#7fd1c7'],
+    ['  # 3.4.1 · the only test', '#6f8296'],
   ];
   lines.forEach((parts, i) => {
     let x = 10;
@@ -80,8 +84,8 @@ export function paintRoutingCode(g, w, h) {
 export function paintWiki(g, w, h) {
   screenBase(g, w, h, '#f2f5f8', '#dfe6ee');
   bar(g, 0, 0, w, 34, '#2b4058');
-  text(g, 'Rotaşa Wiki', 14, 17, 16, '#e6edf5');
-  text(g, 'Rotaşa Test Policy', 14, 58, 19, '#142233', SANS, 700);
+  text(g, 'Kampüsya Wiki', 14, 17, 16, '#e6edf5');
+  text(g, 'Kampüsya Test Policy', 14, 58, 19, '#142233', SANS, 700);
   g.fillStyle = '#f0b94a';
   g.fillRect(14, 74, 62, 20);
   text(g, 'DRAFT', 22, 84, 12, '#3b2a05', SANS, 700);
@@ -93,7 +97,7 @@ export function paintWiki(g, w, h) {
 export function paintTestTool(g, w, h) {
   screenBase(g, w, h, '#132235', '#0d1828');
   bar(g, 0, 0, w, 28, '#1d3550');
-  text(g, 'TestDesk · Time-window engine', 10, 14, 13, '#d0d8e2');
+  text(g, 'TestDesk · Registration engine', 10, 14, 13, '#d0d8e2');
   const rows = [['TC-1201', '#6fcf86'], ['TC-1202', '#6fcf86'], ['TC-1203', '#6fcf86'], ['TC-1204', '#6fcf86'],
     ['TC-1205', '#6fcf86'], ['TC-1206', '#ff5a4f'], ['TC-1207', '#6f8296'], ['TC-1208', '#f0b94a']];
   rows.forEach(([id, col], i) => {
@@ -132,7 +136,7 @@ export function paintKanban(g, w, h) {
       g.restore();
     }
   });
-  text(g, 'ROTA-1188', 2 * colsW + 12, h - 16, 12, '#b3261e', MONO, 600);
+  text(g, 'KAY-1188', 2 * colsW + 12, h - 16, 12, '#b3261e', MONO, 600);
 }
 
 export function paintMetrics(g, w, h) {
@@ -189,8 +193,8 @@ export function paintPipeline(mood, phase = 0.6) {
 export function paintMail(g, w, h) {
   screenBase(g, w, h, '#eef2f6', '#dde4ec');
   bar(g, 0, 0, w, 26, '#2b4058');
-  text(g, 'Mail · Release 4.1', 10, 13, 12, '#e6edf5');
-  const items = [['Deniz → Murat', 'Re: 4.1 go/no-go', true], ['Murat', 'Ship it tonight', false], ['Kerem', 'Customers waiting', false], ['Deniz', 'Regression not done', true]];
+  text(g, 'Mail · Release 3.4', 10, 13, 12, '#e6edf5');
+  const items = [['Gamze → Tolga', 'Re: 3.4 go/no-go', true], ['Tolga', 'Registration week starts Monday', false], ['Emre', 'Universities are waiting', false], ['Gamze', 'Regression not done', true]];
   items.forEach(([from, subj, flag], i) => {
     const y = 42 + i * 30;
     bar(g, 6, y - 12, w - 12, 26, i === 0 ? '#ffe8d4' : '#ffffff');
@@ -202,30 +206,143 @@ export function paintMail(g, w, h) {
 
 export function paintTerminal(g, w, h) {
   screenBase(g, w, h, '#05090d', '#05090d');
-  const lines = ['$ kubectl get pods -n staging', 'routing-7f9c   Running', 'import-4b2a    CrashLoop', 'field-api-91   Running', '$ ./rerun-regression 4.1', '> 312 tests queued…', '$ _'];
+  const lines = ['$ kubectl get pods -n staging', 'registration-7f9c  Running', 'course-import-4b  CrashLoop', 'mobile-api-91      Running', '$ ./rerun-regression 3.4', '> 312 tests queued…', '$ _'];
   lines.forEach((l, i) => text(g, l, 10, 18 + i * 18, 12, i === 2 ? '#ff7a6b' : '#7fe0a8', MONO, 400));
 }
 
 const SLIDES = {
-  evening: { title: 'RotaPlan 4.2', sub: 'Sprint 38 review', subColor: '#8fd6cf', bars: [0.7, 0.45, 0.85], top: '#16324a' },
+  evening: { title: 'Kampüsya 3.5', sub: 'Sprint 38 review', subColor: '#8fd6cf', bars: [0.7, 0.45, 0.85], top: '#16324a' },
   outage: { title: 'INCIDENT', sub: 'Staging down · bridge open', subColor: '#ffb3a7', bars: [0.2, 0.1, 0.35], top: '#4a1a1c' },
-  'after-good': { title: 'Release 4.2', sub: 'All exit criteria met ✓', subColor: '#9fe0b0', bars: [1, 0.95, 1], top: '#173a2c' },
+  'after-good': { title: 'Release 3.5', sub: 'All exit criteria met ✓', subColor: '#9fe0b0', bars: [1, 0.95, 1], top: '#173a2c' },
   'after-bad': { title: 'KVKK incident', sub: 'Personal data exposed · day 3', subColor: '#ffb3a7', bars: [0.3, 0.15, 0.2], top: '#3d1618' },
 };
+
+// The 3.5 scope, shown under the sprint-review slide.
+const SCOPE = ['Waitlist engine', 'Course import', 'Offline QR tickets'];
 
 export function paintSlides(mood = 'evening') {
   const spec = SLIDES[mood] || SLIDES.evening;
   const good = mood === 'after-good';
   const bad = mood === 'outage' || mood === 'after-bad';
+  const tile = mood === 'evening';
   return (g, w, h) => {
     screenBase(g, w, h, spec.top, '#0f2236');
     text(g, spec.title, 24, 46, 30, '#e6edf5', SANS, 800);
     text(g, spec.sub, 24, 80, 16, spec.subColor, SANS, 600);
+    const barW = w - 48 - (tile ? 170 : 0);
     spec.bars.forEach((v, i) => {
-      bar(g, 24, 112 + i * 26, (w - 48), 12, '#21405e');
-      bar(g, 24, 112 + i * 26, (w - 48) * v, 12, good ? '#6fcf86' : bad ? '#ff5a4f' : i === 1 ? '#ffb45e' : '#3cc4b8');
+      const y = 132 + i * 40;
+      text(g, SCOPE[i], 24, y - 12, 12, '#9fb0c3', SANS, 600);
+      bar(g, 24, y, barW, 12, '#21405e');
+      bar(g, 24, y, barW * v, 12, good ? '#6fcf86' : bad ? '#ff5a4f' : i === 1 ? '#ffb45e' : '#3cc4b8');
     });
+    if (tile) seatsTile(g, w - 164, 26, 140, h - 52);
   };
+}
+
+// "Seats left" for one full section: the number every student watches.
+function seatsTile(g, x, y, w, h) {
+  bar(g, x, y, w, h, '#0b1726');
+  bar(g, x, y, w, 3, '#ff5a4f');
+  text(g, 'Seats left', x + w / 2, y + 26, 14, '#9fb0c3', SANS, 700, 'center');
+  g.save();
+  g.shadowColor = 'rgba(255,90,79,0.7)';
+  g.shadowBlur = 18;
+  text(g, '0', x + w / 2, y + h / 2 + 4, 84, '#ff5a4f', SANS, 800, 'center');
+  g.restore();
+  text(g, '600 / 600', x + w / 2, y + h - 44, 15, '#e6edf5', MONO, 600, 'center');
+  text(g, 'CENG 101 · 03', x + w / 2, y + h - 20, 12, '#6f8296', MONO, 400, 'center');
+}
+
+// An LED board above the integration bay: seats left in the busiest sections.
+const SECTIONS = [['CENG 101', 0], ['MATH 151', 12], ['PHYS 131', 3], ['ECON 201', 0]];
+
+export function paintSeatsBoard(g, w, h) {
+  g.fillStyle = '#06080b';
+  g.fillRect(0, 0, w, h);
+  g.fillStyle = 'rgba(255,180,94,0.05)';
+  for (let y = 3; y < h; y += 6) for (let x = 3; x < w; x += 6) g.fillRect(x, y, 2, 2);
+  const glow = (color, blur) => { g.shadowColor = color; g.shadowBlur = blur; };
+  g.save();
+  glow('rgba(255,180,94,0.8)', 14);
+  text(g, 'SEATS LEFT', 26, h * 0.42, Math.round(h * 0.34), '#ffb45e', SANS, 800);
+  g.restore();
+  text(g, 'Registration week · live', 28, h * 0.78, Math.round(h * 0.13), '#8a7350', SANS, 600);
+  const left = w * 0.36;
+  const cell = (w - left - 12) / SECTIONS.length;
+  SECTIONS.forEach(([code, n], i) => {
+    const x = left + i * cell;
+    bar(g, x, h * 0.16, 2, h * 0.68, '#1c232c');
+    text(g, code, x + 18, h * 0.3, Math.round(h * 0.16), '#c9d3dd', MONO, 600);
+    const full = n === 0;
+    g.save();
+    glow(full ? 'rgba(255,90,79,0.85)' : 'rgba(111,207,134,0.8)', 12);
+    text(g, String(n), x + 18, h * 0.67, Math.round(h * 0.42), full ? '#ff5a4f' : '#6fcf86', MONO, 700);
+    g.restore();
+    if (full) {
+      g.font = `700 ${Math.round(h * 0.42)}px ${MONO}`;
+      const nx = x + 18 + g.measureText(String(n)).width + 12;
+      g.strokeStyle = '#ff5a4f';
+      g.lineWidth = 2;
+      g.strokeRect(nx, h * 0.55, h * 0.5, h * 0.22);
+      text(g, 'FULL', nx + h * 0.25, h * 0.665, Math.round(h * 0.13), '#ff5a4f', SANS, 800, 'center');
+    }
+  });
+}
+
+// The cafeteria menu board over the coffee counter: chalk on slate.
+const MENU = ['Lentil soup', 'Chicken and rice', 'Bulgur pilaf', 'Rice pudding'];
+
+export function paintMenuBoard(g, w, h) {
+  const grad = g.createLinearGradient(0, 0, w, h);
+  grad.addColorStop(0, '#1f2d27');
+  grad.addColorStop(1, '#16211c');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, w, h);
+  const rand = seeded(19);
+  for (let i = 0; i < 260; i++) {
+    g.fillStyle = `rgba(230,236,226,${0.02 + rand() * 0.05})`;
+    g.fillRect(rand() * w, rand() * h, 1 + rand() * 3, 1);
+  }
+  const chalk = '#eef0e6';
+  text(g, 'Cafeteria', 22, 30, 26, chalk, HAND, 700);
+  text(g, 'Today’s menu', 24, 58, 14, '#f0c47a', HAND, 700);
+  bar(g, 22, 72, w * 0.5, 2, 'rgba(238,240,230,0.5)');
+  MENU.forEach((item, i) => {
+    const y = 96 + i * 28;
+    g.fillStyle = '#f0c47a';
+    g.beginPath();
+    g.arc(30, y, 3, 0, Math.PI * 2);
+    g.fill();
+    text(g, item, 42, y, 17, chalk, HAND, 700);
+  });
+  qrCode(g, w - 132, 28, 104);
+  text(g, 'Book meals with', w - 80, 150, 13, chalk, HAND, 700, 'center');
+  text(g, 'your QR ticket', w - 80, 170, 13, '#f0c47a', HAND, 700, 'center');
+  text(g, 'Kampüsya · meal booking', w - 18, h - 16, 11, 'rgba(238,240,230,0.55)', SANS, 600, 'right');
+}
+
+// A decorative QR-style code: three finder squares and seeded modules.
+function qrCode(g, x, y, size) {
+  const n = 21;
+  const cell = size / n;
+  bar(g, x - 6, y - 6, size + 12, size + 12, '#eef0e6');
+  const rand = seeded(35);
+  g.fillStyle = '#16211c';
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      const finder = (r < 8 && c < 8) || (r < 8 && c > 12) || (r > 12 && c < 8);
+      if (!finder && rand() > 0.52) g.fillRect(x + c * cell, y + r * cell, cell + 0.5, cell + 0.5);
+    }
+  }
+  [[0, 0], [0, 14], [14, 0]].forEach(([r, c]) => {
+    const fx = x + c * cell;
+    const fy = y + r * cell;
+    g.fillRect(fx, fy, cell * 7, cell * 7);
+    bar(g, fx + cell, fy + cell, cell * 5, cell * 5, '#eef0e6');
+    g.fillStyle = '#16211c';
+    g.fillRect(fx + cell * 2, fy + cell * 2, cell * 3, cell * 3);
+  });
 }
 
 export function paintCork(g, w, h) {

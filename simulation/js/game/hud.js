@@ -41,7 +41,7 @@ function planObjective(plan) {
   const booked = plan.interviews.length;
   const done = [Boolean(plan.scope), Boolean(plan.type), booked >= INTERVIEW_SLOTS].filter(Boolean).length;
   let text = 'Plan ready. Open the dossier to confirm it and head out.';
-  if (!plan.scope) text = 'Agree the assessment scope with Murat in his office.';
+  if (!plan.scope) text = 'Agree the assessment scope with Tolga in his office.';
   else if (!plan.type) text = 'Agree what kind of assessment this is: informal or formal.';
   else if (booked < INTERVIEW_SLOTS) text = `Book ${INTERVIEW_SLOTS} interviews (${booked} of ${INTERVIEW_SLOTS} booked).`;
   return { text, done, total: 3 };
@@ -72,7 +72,7 @@ function improveObjective(improve) {
 /** Current objective for a state: { text, done, total } (total 0 = no progress bar). */
 export function objectiveFor(state) {
   switch (state.step) {
-    case 0: return { text: 'Meet Murat Kaya, the CTO, in his office.', done: 0, total: 0 };
+    case 0: return { text: 'Meet Tolga Erdem, the CTO, in his office.', done: 0, total: 0 };
     case 1: return planObjective(state.plan);
     case 2: return collectObjective(state);
     case 3: return assessObjective(state.assess);

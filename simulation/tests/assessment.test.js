@@ -82,7 +82,7 @@ describe('minutesLeft', () => {
 
 describe('bookedEvidenceIds', () => {
   it('maps booked interviewees to their interview evidence ids', () => {
-    assert.deepEqual(bookedEvidenceIds(['deniz', 'kerem']), ['H2', 'H4']);
+    assert.deepEqual(bookedEvidenceIds(['gamze', 'emre']), ['H2', 'H4']);
   });
 
   it('is empty when nobody is booked', () => {
@@ -99,12 +99,12 @@ describe('availableEvidence', () => {
   });
 
   it('offers exactly the booked interviews', () => {
-    const interviews = availableEvidence(['burak', 'onur']).filter((e) => e.kind === 'interview').map((e) => e.id);
+    const interviews = availableEvidence(['can', 'mert']).filter((e) => e.kind === 'interview').map((e) => e.id);
     assert.deepEqual(interviews.sort(), ['H5', 'H6']);
   });
 
   it('never offers the opening meeting or the outage observation', () => {
-    const ids = availableEvidence(['deniz', 'kerem']).map((e) => e.id);
+    const ids = availableEvidence(['gamze', 'emre']).map((e) => e.id);
     assert.ok(!ids.includes('H1'));
     assert.ok(!ids.includes('OBS'));
   });
@@ -120,15 +120,15 @@ describe('canCollect', () => {
   });
 
   it('refuses an interview that was not booked', () => {
-    assert.equal(canCollect(planState({ interviews: ['deniz'] }), 'H4'), false);
+    assert.equal(canCollect(planState({ interviews: ['gamze'] }), 'H4'), false);
   });
 
   it('allows a booked interview', () => {
-    assert.equal(canCollect(planState({ interviews: ['kerem'] }), 'H4'), true);
+    assert.equal(canCollect(planState({ interviews: ['emre'] }), 'H4'), true);
   });
 
   it('refuses unknown ids, the opening meeting and the outage observation', () => {
-    const s = planState({ interviews: ['deniz'] });
+    const s = planState({ interviews: ['gamze'] });
     assert.equal(canCollect(s, 'ZZ'), false);
     assert.equal(canCollect(s, 'H1'), false);
     assert.equal(canCollect(s, 'OBS'), false);
@@ -392,26 +392,26 @@ describe('compareRating', () => {
 
 describe('reasoningCues', () => {
   it('finds cues regardless of case', () => {
-    assert.deepEqual(reasoningCues('The MIDNIGHT case and Boundary values', ['midnight', 'boundary', 'ROTA-412']), ['midnight', 'boundary']);
+    assert.deepEqual(reasoningCues('The LAST SEAT case and Boundary values', ['last seat', 'boundary', 'KAY-412']), ['last seat', 'boundary']);
   });
 
   it('matches upper-case cues against lower-case text', () => {
-    assert.deepEqual(reasoningCues('see rota-412 and tc-1205', ['ROTA-412', 'TC-']), ['ROTA-412', 'TC-']);
+    assert.deepEqual(reasoningCues('see kay-412 and tc-1205', ['KAY-412', 'TC-']), ['KAY-412', 'TC-']);
   });
 
   it('matches any alternative of a cue, including Turkish ones', () => {
-    const cues = [['midnight', 'gece yarı'], ['boundary', 'sınır'], 'TC-'];
-    assert.deepEqual(reasoningCues('GECE YARISI geçen pencere, SINIR değer analizi yok', cues), [cues[0], cues[1]]);
+    const cues = [['last seat', 'son koltuk'], ['boundary', 'sınır'], 'TC-'];
+    assert.deepEqual(reasoningCues('SON KOLTUK iki kez satıldı, SINIR değer analizi yok', cues), [cues[0], cues[1]]);
     assert.deepEqual(reasoningCues('İzlenebilirlik yok: tc-1205', [['traceab', 'izlenebil'], 'TC-']), [['traceab', 'izlenebil'], 'TC-']);
   });
 
   it('returns nothing for empty or missing text', () => {
-    assert.deepEqual(reasoningCues('', ['midnight']), []);
-    assert.deepEqual(reasoningCues(undefined, ['midnight']), []);
+    assert.deepEqual(reasoningCues('', ['last seat']), []);
+    assert.deepEqual(reasoningCues(undefined, ['last seat']), []);
   });
 
   it('returns nothing for an empty cue list', () => {
-    assert.deepEqual(reasoningCues('midnight', []), []);
+    assert.deepEqual(reasoningCues('last seat', []), []);
   });
 
   it('the expert reasoning for TDE-G1 hits most of its own cues', () => {

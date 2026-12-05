@@ -30,15 +30,15 @@
   border: 1px solid var(--g-line-strong); border-bottom-width: 2px; border-radius: 4px;
 }
 
-/* Logo: the Ş gets the player's orange and room for its cedilla. */
+/* Logo: the Ü of KAMPÜSYA gets the player's orange; the word gets room above for its dots. */
 .sh-logo { display: inline-grid; justify-items: start; gap: 6px; }
 .sh-logo-word {
-  display: block; padding-bottom: 0.14em;
+  display: block; padding-top: 0.12em; padding-bottom: 0.06em;
   font: 800 clamp(4.25rem, 1.6rem + 10vw, 10.5rem)/0.84 var(--font-display);
   letter-spacing: 0.012em; color: var(--sh-ink-hi);
   text-shadow: 0 10px 50px rgba(0, 0, 0, 0.6);
 }
-.sh-logo-s { color: var(--g-player); text-shadow: 0 0 34px rgba(255, 138, 61, 0.45); }
+.sh-logo-s, .sh-logo-u { color: var(--g-player); text-shadow: 0 0 34px rgba(255, 138, 61, 0.45); }
 .sh-logo-sub {
   display: flex; align-items: center; gap: 14px; width: 100%;
   font: 600 clamp(0.75rem, 0.6rem + 0.6vw, 1rem)/1 var(--font-mono);
@@ -49,7 +49,7 @@
 .sh-logo-lg .sh-logo-word { font-size: clamp(3.5rem, 1.8rem + 7vw, 7rem); }
 .sh-logo-lg .sh-logo-sub { letter-spacing: 0.42em; }
 
-/* Route lines that drift behind the title and pause screens. */
+/* Shuttle lines between campuses that drift behind the title and pause screens. */
 .sh-routes { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .sh-grid-line { fill: none; stroke: rgba(143, 163, 184, 0.06); stroke-width: 1; }
 .sh-route { animation: sh-drift 38s ease-in-out infinite alternate; animation-delay: calc(var(--r) * -9s); }
@@ -66,6 +66,9 @@
 .sh-route-expert .sh-waypoint-dot { stroke: var(--g-expert); }
 .sh-waypoint-ring { fill: none; stroke: rgba(143, 163, 184, 0.35); transform-box: fill-box; transform-origin: center; animation: sh-ping 4.8s ease-out infinite; animation-delay: calc(var(--w) * 1.1s); }
 .sh-route-truck { opacity: 0.85; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.6)); }
+.sh-campus { fill: rgba(143, 163, 184, 0.14); stroke: rgba(143, 163, 184, 0.4); stroke-width: 1.2; stroke-linejoin: round; }
+.sh-route-player .sh-campus { stroke: color-mix(in srgb, var(--g-player) 60%, transparent); }
+.sh-route-expert .sh-campus { stroke: color-mix(in srgb, var(--g-expert) 60%, transparent); }
 
 /* ================= Loading ================= */
 .sh-loading {

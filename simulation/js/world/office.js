@@ -183,13 +183,14 @@ function furnishBack(kit) {
 }
 
 function furnishMiddle(kit) {
-  // QA (Deniz): laptop, monitor, lamp.
+  // QA (Gamze): laptop, monitor, lamp.
   workstation(kit, 'qa-desk', 0, { lamp: true, light: true, laptopToo: true, w: 1.5 });
   plant(kit, -11.5, -2.3, 0.9);
-  // Routing (Ece) + one empty colleague desk; the code desk is a document prop.
+  // Registration (Elif) + one empty colleague desk; the code desk is a document prop.
+  // The anchor id 'routing-desk' is kept as an internal id (chapters and tests use it).
   workstation(kit, 'routing-desk', 0, { lamp: true });
   openDesk(kit, -2.4, -0.85, -PI / 2, 2);
-  // Field (Onur): phones and test devices.
+  // Mobile (Mert): phones and test devices.
   const [fx, fz] = workstation(kit, 'field-desk', 0, { lamp: false });
   for (let i = 0; i < 4; i++) {
     const [px, pz] = at(fx, fz, 0, 0.15 + i * 0.12, -0.05 + (i % 2) * 0.08);
@@ -198,7 +199,7 @@ function furnishMiddle(kit) {
   }
   kit.m.box(fx + 0.5, 0.5, fz + 0.2, 0.3, 0.12, 0.08, C.trim);
   cabinet(kit, 2.15, -1.2, 0, { w: 0.5, h: 0.55, drawers: 2 });
-  // Product owners (Kerem, Aylin).
+  // Product owners (Emre, Derya).
   workstation(kit, 'po-desk', 0, { laptopToo: true });
   workstation(kit, 'po-desk', 1, { lamp: true, light: true, laptopToo: true });
   plant(kit, 9.4, -1.4, 1.1, true);

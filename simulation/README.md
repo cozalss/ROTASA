@@ -1,8 +1,8 @@
-# Rotaşa Assessment Desk
+# Kampüsya Assessment Desk
 
-A browser game in which the player is an external assessor running an informal TMMi v2.0 assessment of Rotaşa Technology over one evening, then turning the findings into an improvement plan. It has seven steps, played as chapters in a 3D office: Plan, Collect evidence, Assess, Conclude, Report, Improve, Reflect. It is playable in English and Turkish.
+A browser game in which the player is an external assessor running an informal TMMi v2.0 assessment of Kampüsya Teknoloji (a fictional university course-registration and cafeteria app) over one evening, then turning the findings into an improvement plan. It has seven steps, played as chapters in a 3D office: Plan, Collect evidence, Assess, Conclude, Report, Improve, Reflect. It is playable in English and Turkish.
 
-The decision map and expert path (deliverable D1) are in [../docs/decision-map.md](../docs/decision-map.md).
+The decision map and expert path are in [../docs/decision-map.md](../docs/decision-map.md).
 
 ## Play
 
@@ -14,7 +14,7 @@ python -m http.server 8080
 # open http://localhost:8080
 ```
 
-- **Language:** use the title menu (Türkçe / English) or Settings → Language. Official TMMi process-area and goal names stay in English.
+- **Language:** the first visit follows the browser language. Change it from the title menu (Türkçe / English) or Settings → Language. Official TMMi process-area and goal names stay in English.
 - **No WebGL?** The game detects this and plays fully in the dossier. Add `?nothree` to the URL to test this path.
 - **Progress** is saved in the browser (localStorage). Use *New game* on the title screen to start over.
 
@@ -70,18 +70,22 @@ tools/                string extraction and dictionary build scripts
 tests/                node:test suites
 ```
 
-## Course requirements
+## Learning material
 
-| Requirement | Where |
-|---|---|
-| Seven steps with a process map | Chapters 1–7 in the HUD; route-style process map with a truck in the dossier |
-| ≥ 8 decisions, ≥ 3 change later steps | 14 decisions. Scope, assessment type, interviews, evidence, the outage, test data and actions all change later steps |
-| Limited time for evidence | Chapter 2: 5 h 40 min on site against more than 9 h of evidence on offer; the clock runs in the office |
-| Written reasoning ≥ 2, each followed by the expert's answer | TMC G3 and TDE G1 in Chapter 3, and the automation reply in Chapter 5 |
-| Final screen: player path vs expert path | Chapter 7: route recap, six-month consequences, path table, radar and 21-goal matrix |
-| Digital, opens from a link | Static site on Vercel |
+The game is a branching simulation that teaches TMMi Level 2 (scope units K1, K2 and K3).
 
-Turn on **Settings → Designer notes** to see, on every dossier screen, which requirement it meets.
+| Unit | Process areas | Where it is taught |
+|---|---|---|
+| K1 Policy and institutionalization | TPS, IH | Chapters 2–3 and 6; TMMi guide |
+| K2 Planning and monitoring | TPL, TMC | Chapters 1–3 and 5; TMMi guide |
+| K3 Design, execution and environment | TDE, TEV | Chapters 2–3 and 5; TMMi guide |
+
+- **Lessons and objectives** are in `js/data/learning.js`.
+- **Before and after check:** twelve questions, two per process area, offered before Chapter 1 and on the Reflect screen. The scoring is in `js/logic/learning.js`.
+
+Course deliverables, in Turkish: [user guide](../docs/kullanim-kilavuzu.md), [design file](../docs/tasarim-dosyasi.md), [demo script](../docs/demo-video-metni.md), [declarations draft](../docs/beyanlar.md).
+
+Turn on **Settings → Designer notes** to see the design reasoning on each dossier screen.
 
 ## Credits
 
@@ -92,4 +96,4 @@ Turn on **Settings → Designer notes** to see, on every dossier screen, which r
 - Sources:
   - TMMi Foundation, *TMMi Framework Release 2.0*;
   - *TAMAR Release 1.3*.
-- The Rotaşa case and everyone in it are fictional.
+- The Kampüsya case was written by the team (see `../docs/case-bible.md`); the company and everyone in it are fictional.

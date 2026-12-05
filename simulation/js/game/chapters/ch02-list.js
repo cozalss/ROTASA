@@ -5,7 +5,7 @@
 import { h } from '../../ui/dom.js';
 import { gameLayer } from '../toast.js';
 import { availableEvidence } from '../../logic/assessment.js';
-import { blockReason } from './ch02-spots.js';
+import { blockReason, evidenceProgress } from './ch02-spots.js';
 
 const NARROW = '(max-width: 760px)';
 const KIND_LABEL = Object.freeze({ document: 'Document', interview: 'Interview' });
@@ -55,7 +55,8 @@ export function createEvidenceList({ onPick }) {
     last = state;
     const focusedId = root.contains(document.activeElement) ? document.activeElement.id : null;
     const items = availableEvidence(state.plan.interviews);
-    const done = items.filter((e) => state.collect.collected.includes(e.id)).length;
+    // Same count as the HUD objective, so the two numbers never disagree.
+    const { done, total } = evidenceProgress(state);
     root.classList.toggle('is-folded', !open);
     root.replaceChildren(
       h('div', { class: 'gd-list-head' },
@@ -66,7 +67,7 @@ export function createEvidenceList({ onPick }) {
           type: 'button', class: 'gd-btn gd-btn-ghost gd-list-toggle', id: 'gd-list-toggle',
           'aria-expanded': String(open), 'aria-controls': 'gd-list-body',
           onClick: () => { open = !open; render(last); },
-        }, open ? 'Hide' : `Show (${done} of ${items.length})`)),
+        }, open ? 'Hide' : `Show (${done} of ${total})`)),
       ...(open ? [h('div', { id: 'gd-list-body' },
         h('p', { class: 'gd-board-lede' }, 'Click a row or a glowing desk. Each one costs time from your day.'),
         h('ul', { class: 'gd-board-list' }, items.map((item) => row(state, item, onPick))))] : []));

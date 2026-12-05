@@ -1,6 +1,6 @@
-/* Layout concept: an assessor's dispatch desk. The process map is a delivery
-   route with seven stops; the stage is the open case file; the right rail is
-   the clipboard (time window, evidence bag, designer notes).
+/* Layout concept: an assessor's desk. The process map is a campus shuttle
+   line with seven stops; the stage is the open case file; the right rail is
+   the clipboard (time on site, evidence bag, designer notes).
    Colour logic: the player's path is signal orange, the expert's path is
    route teal, so the two paths stay distinguishable on every screen. */
 :root {

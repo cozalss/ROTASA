@@ -6,7 +6,7 @@ import { knownEvidenceIds, minutesLeft, timeBudget } from '../logic/assessment.j
 
 export const STEP_TITLES = ['Briefing', 'Plan', 'Collect evidence', 'Assess', 'Conclude', 'Report', 'Improve', 'Reflect'];
 
-// ---------- process map: a delivery route with seven stops ----------
+// ---------- process map: a campus shuttle line with seven stops ----------
 export function renderProcessMap(state, onGo) {
   const stops = STEP_IDS.slice(1).map((_, i) => {
     const step = i + 1;
@@ -19,14 +19,15 @@ export function renderProcessMap(state, onGo) {
         'aria-current': status === 'current' ? 'step' : null,
         onClick: () => onGo(step),
       },
-      h('span', { class: 'stop-dot', 'aria-hidden': 'true' }),
+      // The number inside the dot is shown only on phones, where the labels are hidden.
+      h('span', { class: 'stop-dot', 'aria-hidden': 'true' }, h('span', { class: 'stop-dot-num' }, String(step))),
       h('span', { class: 'stop-num' }, `Step ${step}`),
       h('span', { class: 'stop-name' }, STEP_TITLES[step])));
   });
   const progress = state.step === 0 ? 0 : ((state.step - 1) / 6) * 100;
-  const truck = h('span', { class: 'route-truck', 'aria-hidden': 'true' }, truckIcon());
-  const route = h('ol', { class: 'route', style: { '--progress': String(lastProgress) } }, stops, h('li', { class: 'truck-lane', 'aria-hidden': 'true' }, truck));
-  // Start from the previous position so the truck drives to the new stop.
+  const bus = h('span', { class: 'route-bus', 'aria-hidden': 'true' }, busIcon());
+  const route = h('ol', { class: 'route', style: { '--progress': String(lastProgress) } }, stops, h('li', { class: 'bus-lane', 'aria-hidden': 'true' }, bus));
+  // Start from the previous position so the shuttle drives to the new stop.
   if (lastProgress !== progress) {
     requestAnimationFrame(() => requestAnimationFrame(() => route.style.setProperty('--progress', String(progress))));
   }
@@ -36,17 +37,21 @@ export function renderProcessMap(state, onGo) {
 
 let lastProgress = 0;
 
-function truckIcon() {
+// A small campus shuttle bus, facing right: long body, window band, door, two wheels.
+function busIcon() {
   const ns = 'http://www.w3.org/2000/svg';
   const icon = document.createElementNS(ns, 'svg');
-  icon.setAttribute('viewBox', '0 0 28 16');
-  icon.setAttribute('width', '28');
+  icon.setAttribute('viewBox', '0 0 30 16');
+  icon.setAttribute('width', '30');
   icon.setAttribute('height', '16');
   const parts = [
-    ['rect', { x: 1, y: 2, width: 16, height: 9, rx: 1.5, class: 'truck-body' }],
-    ['path', { d: 'M17 5h5l4 4v2h-9z', class: 'truck-cab' }],
-    ['circle', { cx: 6, cy: 12.5, r: 2.2, class: 'truck-wheel' }],
-    ['circle', { cx: 21, cy: 12.5, r: 2.2, class: 'truck-wheel' }],
+    ['rect', { x: 1, y: 1.5, width: 28, height: 11, rx: 2.6, class: 'bus-body' }],
+    ['rect', { x: 1, y: 8.4, width: 28, height: 1.4, class: 'bus-stripe' }],
+    ['rect', { x: 3, y: 3.6, width: 17, height: 3.6, rx: 0.8, class: 'bus-window' }],
+    ['path', { d: 'M23 3.6h3.4a1.4 1.4 0 0 1 1.4 1.4v2.2H23z', class: 'bus-window' }],
+    ['rect', { x: 20.8, y: 3.6, width: 1.6, height: 8, rx: 0.4, class: 'bus-door' }],
+    ['circle', { cx: 7, cy: 12.6, r: 2.3, class: 'bus-wheel' }],
+    ['circle', { cx: 23, cy: 12.6, r: 2.3, class: 'bus-wheel' }],
   ];
   parts.forEach(([tag, attrs]) => {
     const el = document.createElementNS(ns, tag);
@@ -56,9 +61,9 @@ function truckIcon() {
   return icon;
 }
 
-// ---------- the time-window clock in the top bar ----------
+// ---------- the time-on-site clock in the top bar ----------
 export function renderClock(state) {
-  // The time window only matters while collecting evidence.
+  // Time on site only matters while collecting evidence.
   if (state.step !== 2) return h('span');
   const left = minutesLeft(state);
   const total = timeBudget(state.plan.scope);

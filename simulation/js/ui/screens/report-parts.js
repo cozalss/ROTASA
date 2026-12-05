@@ -53,7 +53,7 @@ const OPENERS = {
     line: 'So, which level do we get on the certificate you promised?',
     tone: 'bad',
     head: 'Your Step 1 promise backfires.',
-    text: 'You agreed to give him a level he could show customers. An informal assessment “will not result in a formal maturity rating” (TAMAR §1.3.1.1.2), and this is an informal assessment. Now you must take the promise back in front of the sponsor, and every finding sounds like an excuse for a missing certificate. Say it plainly: no certificate today; an indicative view and a plan.',
+    text: 'You agreed to give him a level he could show the universities. An informal assessment “will not result in a formal maturity rating” (TAMAR §1.3.1.1.2), and this is an informal assessment. Now you must take the promise back in front of the sponsor, and every finding sounds like an excuse for a missing certificate. Say it plainly: no certificate today; an indicative view and a plan.',
   },
   informal: {
     line: 'You said findings, not a rating. Fine. Show me where we stand.',

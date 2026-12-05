@@ -5,6 +5,7 @@ import { gameLayer } from './toast.js';
 import { ui as sound } from './audio.js';
 
 const LEAVE_MS = 240;
+const FORM_GUARD_MS = 450;
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
 
 const stack = [];
@@ -49,20 +50,22 @@ export function hasOpenPanel() {
   return stack.length > 0;
 }
 
-/** The game logo: ROTAŞA in display type, ASSESSMENT DESK as a mono subline. */
+/** The game logo: KAMPÜSYA in display type (the Ü accented), ASSESSMENT DESK as a mono subline. */
 export function logo(size = 'xl') {
-  return h('div', { class: `sh-logo sh-logo-${size}`, role: 'img', 'aria-label': 'Rotaşa Assessment Desk' },
-    h('span', { class: 'sh-logo-word', 'aria-hidden': 'true' }, 'ROTA', h('span', { class: 'sh-logo-s' }, 'Ş'), 'A'),
+  return h('div', { class: `sh-logo sh-logo-${size}`, role: 'img', 'aria-label': 'Kampüsya Assessment Desk' },
+    h('span', { class: 'sh-logo-word', 'aria-hidden': 'true' }, 'KAMP', h('span', { class: 'sh-logo-u' }, 'Ü'), 'SYA'),
     h('span', { class: 'sh-logo-sub', 'aria-hidden': 'true' },
       h('span', { class: 'sh-logo-rule' }), 'ASSESSMENT DESK', h('span', { class: 'sh-logo-rule' })));
 }
 
 /**
  * Opens a modal panel on top of any open one and returns close().
- * opts: { kicker, title, body: Node|[Node], className, wide, onClose, closeLabel }
+ * opts: { kicker, title, body: Node|[Node], className, wide, onClose, closeLabel, isForm }
  * Escape closes only the topmost panel. Focus returns to where it was.
+ * A form panel holds answers, so a click outside does not close it and the
+ * second click of a double-click on the opening button answers nothing.
  */
-export function openPanel({ kicker = '', title = '', body = [], className = '', wide = false, onClose, closeLabel = 'Close' } = {}) {
+export function openPanel({ kicker = '', title = '', body = [], className = '', wide = false, onClose, closeLabel = 'Close', isForm = false } = {}) {
   const uid = Math.random().toString(36).slice(2, 8);
   const restoreTo = document.activeElement;
   const closeBtn = h('button', { type: 'button', class: 'sh-panel-close', 'aria-label': closeLabel },
@@ -104,7 +107,16 @@ export function openPanel({ kicker = '', title = '', body = [], className = '', 
 
   const entry = { root, close };
   closeBtn.addEventListener('click', () => { sound('click'); close(); });
-  root.addEventListener('pointerdown', (e) => { if (e.target === root) close(); });
+  if (isForm) {
+    const openedAt = performance.now();
+    card.addEventListener('click', (e) => {
+      if (performance.now() - openedAt >= FORM_GUARD_MS) return;
+      e.preventDefault();
+      e.stopPropagation();
+    }, true);
+  } else {
+    root.addEventListener('pointerdown', (e) => { if (e.target === root) close(); });
+  }
   document.addEventListener('keydown', onKey, true);
   stack.push(entry);
   gameLayer().append(root);

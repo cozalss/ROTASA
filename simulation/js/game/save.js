@@ -2,7 +2,7 @@
 // the game then runs without saving.
 import { createInitialState } from '../store.js';
 
-const SAVE_KEY = 'rotasa-assessment-v1';
+const SAVE_KEY = 'kampusya-assessment-v1';
 
 /** True when a game in progress is saved (read before the first save of this visit). */
 export function hasSavedGame() {

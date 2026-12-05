@@ -17,7 +17,7 @@ export { enhanceGlossary, showGlossary } from './glossary.js';
 /** Dossier blocks that teach terms: concept boxes, step ledes, verdicts. */
 export const DOSSIER_GLOSSARY = '[data-glossary], .concept, .step-lede, .verdict, .c-blank';
 
-const STORE_KEY = 'rotasa-mentor-v1';
+const STORE_KEY = 'kampusya-mentor-v1';
 
 function readSeen() {
   try {

@@ -14,13 +14,13 @@ const DIGIT_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
 /** Speaker accents (dark-panel safe) and default name plates. */
 export const SPEAKERS = Object.freeze({
-  murat: { color: '#6f9bf0', name: 'Murat Kaya', role: 'CTO' },
-  deniz: { color: '#3cc4b8', name: 'Deniz Arslan', role: 'QA lead' },
-  kerem: { color: '#e8b740', name: 'Kerem Demir', role: 'Product owner, Routing & Integration' },
-  aylin: { color: '#a9bf52', name: 'Aylin Çelik', role: 'Product owner, Field' },
-  ece: { color: '#ad8ff5', name: 'Ece Yılmaz', role: 'Developer, Routing' },
-  burak: { color: '#ec6a52', name: 'Burak Şahin', role: 'DevOps' },
-  onur: { color: '#9fb0c3', name: 'Onur Kılıç', role: 'Test engineer, Field' },
+  tolga: { color: '#6f9bf0', name: 'Tolga Erdem', role: 'CTO' },
+  gamze: { color: '#3cc4b8', name: 'Gamze Aydın', role: 'QA lead' },
+  emre: { color: '#e8b740', name: 'Emre Koç', role: 'Product owner, Registration & Integration' },
+  derya: { color: '#a9bf52', name: 'Derya Güneş', role: 'Product owner, Mobile' },
+  elif: { color: '#ad8ff5', name: 'Elif Şen', role: 'Developer, Registration' },
+  can: { color: '#ec6a52', name: 'Can Polat', role: 'DevOps' },
+  mert: { color: '#9fb0c3', name: 'Mert Uysal', role: 'Test engineer, Mobile' },
   selin: { color: '#f08fb0', name: 'Selin', role: 'Your lead assessor · on the phone' },
   assessor: { color: '#ff8a3d', name: 'You', role: 'External assessor' },
   narrator: { color: '#c9d4e0', name: '', role: '' },

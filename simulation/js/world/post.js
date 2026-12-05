@@ -7,13 +7,16 @@
 // Needs the classic r128 example scripts on the THREE global; returns null
 // when any required piece is missing, and the world renders directly.
 //
-// Adaptive tiers (see adaptive.js): 0 everything, 1 no SSAO, 2 no tilt-shift,
-// 3 half-resolution bloom.
+// Adaptive tiers (see adaptive.js): 0 everything, 1 no SSAO, 2 no wet-street
+// reflection (wet.js, driven by look.js), 3 no tilt-shift, 4 half-resolution bloom.
 import { TiltShiftShader, GradeShader } from './post-shaders.js';
 import { createSSAO } from './ssao.js';
 
 const BLOOM = { strength: 0.62, radius: 0.42, threshold: 0.8 };
-export const MAX_TIER = 3;
+export const MAX_TIER = 4;
+export const REFLECT_TIER = 2;   // the wet-street reflection runs below this tier
+const TILT_TIER = 3;
+const HALF_BLOOM_TIER = 4;
 
 export function postAvailable(THREE) {
   return Boolean(THREE.EffectComposer && THREE.RenderPass && THREE.ShaderPass && THREE.UnrealBloomPass
@@ -100,7 +103,7 @@ export function createPost(THREE, renderer, scene, camera, { ssao: wantSSAO = tr
   let tier = 0;
 
   function applyTilt() {
-    const on = tier < 2 && tilt.amount > 0.05;
+    const on = tier < TILT_TIER && tilt.amount > 0.05;
     [tiltH, tiltV].forEach((p) => {
       p.enabled = on;
       p.uniforms.focus.value = tilt.focus;
@@ -109,7 +112,7 @@ export function createPost(THREE, renderer, scene, camera, { ssao: wantSSAO = tr
   }
 
   function applyBloomSize() {
-    const k = tier >= 3 ? 0.5 : 1;
+    const k = tier >= HALF_BLOOM_TIER ? 0.5 : 1;
     bloom.setSize?.(Math.max(1, px.w * k), Math.max(1, px.h * k));
   }
 
@@ -164,11 +167,11 @@ export function createPost(THREE, renderer, scene, camera, { ssao: wantSSAO = tr
     // Whether stepping up to tier n would switch something off.
     tierMatters(n) {
       if (n === 1) return Boolean(ao);
-      return n === 2 || n === 3;
+      return n >= REFLECT_TIER && n <= MAX_TIER;
     },
     get tier() { return tier; },
     features() {
-      return { ssao: Boolean(ao) && ao.pass.enabled, ssaoLoaded: Boolean(ao), tiltShift: tiltH.enabled, bloomScale: tier >= 3 ? 0.5 : 1, grade: true, outline: Boolean(outline) };
+      return { ssao: Boolean(ao) && ao.pass.enabled, ssaoLoaded: Boolean(ao), tiltShift: tiltH.enabled, reflections: tier < REFLECT_TIER, bloomScale: tier >= HALF_BLOOM_TIER ? 0.5 : 1, grade: true, outline: Boolean(outline) };
     },
     render(dt) {
       if (ao?.pass.enabled) ao.sync();

@@ -1,4 +1,4 @@
-// Step 2: collect evidence inside a fixed time window. Every request spends
+// Step 2: collect evidence inside a fixed time budget. Every request spends
 // minutes that cannot be won back; a staging outage interrupts the visit.
 import { h, conceptBox, designerNote, chip } from '../dom.js';
 import { stepHeader, stepLayout, optionList, feedbackBox, navRow, evidenceBag, natureChip } from '../components.js';
@@ -51,7 +51,7 @@ function decideOutage(ctx, optionId) {
   document.getElementById('outage-result')?.focus({ preventScroll: true });
 }
 
-// ---------- time ledger: the budget as a dispatch board ----------
+// ---------- time ledger: the budget as a departure board ----------
 
 function ledger(state) {
   const budget = timeBudget(state.plan.scope);
@@ -69,10 +69,10 @@ function ledger(state) {
   return h('section', { class: 'ledger', 'aria-labelledby': 'ledger-title' },
     h('div', { class: 'ledger-top' },
       h('div', {},
-        h('p', { class: 'eyebrow', id: 'ledger-title' }, 'Time window · today on site'),
+        h('p', { class: 'eyebrow', id: 'ledger-title' }, 'Time budget · today on site'),
         h('p', { class: 'ledger-left tabular' }, h('b', {}, String(left)), h('span', {}, ' min left'))),
       h('dl', { class: 'ledger-stats' },
-        stat('Window', `${budget} min`),
+        stat('Budget', `${budget} min`),
         stat('Spent', `${budget - left} min`),
         stat('On offer', `${onOffer} min`))),
     h('div', { class: 'ledger-bar', role: 'img', 'aria-label': `${budget - left} of ${budget} minutes spent` },
@@ -111,7 +111,7 @@ function outageBlock(state, ctx) {
     h('span', { class: 'eyebrow' }, chosen ? 'On-site event · decided' : 'On-site event · decide now')),
   h('h2', { class: 'outage-title', id: 'outage-title' }, 'Staging is down'),
   h('p', { class: 'outage-text' },
-    'The Integration team’s data migration broke the Routing team’s API tests. Two teams are arguing in Slack about who may use staging. Burak from DevOps is trying to bring it back. How do you use the next hour?'),
+    'The Integration team’s data migration broke the Registration team’s API tests. Two teams are arguing in Slack about who may use staging. Can from DevOps is trying to bring it back. How do you use the next hour?'),
   optionList({
     name: 'outage',
     options,
@@ -208,7 +208,7 @@ export function render(state, ctx) {
 
   const main = [
     stepHeader(2, 'Collect evidence',
-      'You are on site at Rotaşa for one day. Choose what to read and whom to talk to. The time window is smaller than everything on offer, so every request is a choice.'),
+      'You are on site at Kampüsya for one day. Choose what to read and whom to talk to. The time budget is smaller than everything on offer, so every request is a choice.'),
     ledger(state),
     triggered ? outageBlock(state, ctx) : null,
     conceptBox('Evidence in TAMAR',
@@ -217,7 +217,7 @@ export function render(state, ctx) {
     group('docs', 'Documents', 'Documents, records and accounts from the case pack.', docs, docs.map(card)),
     group('talks', 'Interviews', 'Only the people you booked in Step 1 are free to meet you.', talks, talks.map(card), interviewExtras(state, ctx)),
     group('other', 'Other ways to spend time', 'Things you could also do while you are on site.', others, others.map(card)),
-    designerNote('Requirement 4 · Limited resource',
+    designerNote('Design · Limited resource',
       `Total requestable time is far above the budget: ${sumCost(available)} min on offer against a ${budget} min window. Requests are irreversible, so the player has to prioritise.`),
     designerNote('Decision changes later steps',
       'Only collected evidence appears in Step 3. Document E unlocks the data argument in Step 5. Document F (or the DevOps interview) decides whether you learn about the unmasked test data.'),

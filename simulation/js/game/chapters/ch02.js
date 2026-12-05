@@ -1,4 +1,4 @@
-// Chapter 2 · A day at Rotaşa. Explore the office against the clock: glowing
+// Chapter 2 · A day at Kampüsya. Explore the office against the clock: glowing
 // desks are documents, booked people are interviews. The third item sets off
 // the staging outage. Everything here is mirrored by the Collect screen.
 import { formatMinutes } from '../../ui/dom.js';
@@ -17,11 +17,13 @@ import { worldOn } from './kit.js';
 const DAY_START_MIN = 9 * 60;
 const LOW_TIME_MIN = 45;
 
-const st = { token: 0, busy: false, outageOpen: false, alarmOn: false, list: null };
+// run: id of the current scene; walking: evidence id the avatar is walking to
+// (a new pick then redirects the walk); queued: a pick made during a scene.
+const st = { token: 0, busy: false, outageOpen: false, alarmOn: false, list: null, run: 0, walking: null, queued: null };
 
 export const meta = Object.freeze({
   step: 2,
-  title: 'A day at Rotaşa',
+  title: 'A day at Kampüsya',
   subtitle: 'One day on site. Collect evidence before the time runs out.',
   objective,
 });
@@ -29,11 +31,11 @@ export const meta = Object.freeze({
 function objective(state) {
   const left = minutesLeft(state);
   const { done, total } = evidenceProgress(state);
-  const head = `Collect evidence · ${done} of ${total} · ${formatMinutes(Math.max(0, left))} left.`;
+  const time = formatMinutes(Math.max(0, left));
   if (isOutagePending(state) && st.alarmOn) return { text: 'Staging is down! Click the red marker in the server room and decide what to do.', done, total };
-  if (!state.collect.outage) return { text: `${head} Click glowing desks and booked people.`, done, total };
+  if (!state.collect.outage) return { text: `Collect evidence · ${done} of ${total} · ${time} left. Click glowing desks and booked people.`, done, total };
   if (!affordableCount(state)) return { text: 'Your day on site is over. Press Continue to rate what you found.', done, total };
-  return { text: `${head} Collect more, or press Continue to rate the goals.`, done, total };
+  return { text: `Collect evidence · ${done} of ${total} · ${time} left. Collect more, or press Continue to rate the goals.`, done, total };
 }
 
 // ---------- staging ----------
@@ -63,18 +65,39 @@ function nudge(ctx, state) {
 
 // ---------- picking ----------
 
-async function run(ctx, scene) {
+// The scene's ctx: the same, except walkTo marks the walking phase, during
+// which another pick redirects the avatar instead of being dropped.
+function sceneCtx(ctx, runId, target) {
+  const world = Object.create(ctx.world);
+  Object.defineProperty(world, 'walkTo', {
+    value: (anchor) => {
+      st.walking = target;
+      return Promise.resolve(ctx.world.walkTo(anchor)).finally(() => {
+        if (st.run === runId) st.walking = null;
+      });
+    },
+  });
+  const scoped = Object.create(ctx);
+  Object.defineProperty(scoped, 'world', { value: world });
+  return scoped;
+}
+
+async function run(ctx, scene, target = null) {
   if (st.busy) return;
   st.busy = true;
+  st.queued = null;
   const my = st.token;
-  const alive = () => my === st.token;
+  st.run += 1;
+  const runId = st.run;
+  const alive = () => my === st.token && runId === st.run;
   ctx.pointTo(null);
   st.list?.setHidden(true);
   try {
-    await scene(alive);
+    await scene(alive, target ? sceneCtx(ctx, runId, target) : ctx);
   } finally {
     if (alive()) {
       st.busy = false;
+      st.walking = null;
       afterScene(ctx);
     }
   }
@@ -82,11 +105,35 @@ async function run(ctx, scene) {
 
 function afterScene(ctx) {
   const state = ctx.store.get();
+  // Back to the whole office, so the other glowing desks are on screen again.
+  if (worldOn(ctx)) ctx.world.setView('overview');
   stage(ctx, state);
-  if (isOutagePending(state)) startAlarm(ctx);
+  if (isOutagePending(state)) { startAlarm(ctx); return; }
+  const next = st.queued;
+  st.queued = null;
+  if (next && !st.busy) onPick(ctx, next);
 }
 
-// The alarm waits until the current scene is over, then Burak asks for a decision.
+// A pick while a scene runs: a new evidence item during the walk redirects
+// the avatar (the first item is not collected); anything else waits its turn.
+function busyPick(ctx, spotId) {
+  const spot = parseSpot(spotId);
+  if (st.walking && spot.type === 'evidence' && spot.id !== st.walking) {
+    const item = findEvidence(spot.id);
+    const state = ctx.store.get();
+    if (item && !state.collect.collected.includes(item.id) && !blockReason(state, item)) {
+      st.run += 1;
+      st.busy = false;
+      st.walking = null;
+      pickEvidence(ctx, spot.id);
+      return;
+    }
+  }
+  if (spot.type === 'evidence' && spot.id === st.walking) return;
+  st.queued = spotId;
+}
+
+// The alarm waits until the current scene is over, then Can asks for a decision.
 function startAlarm(ctx, { sound = true } = {}) {
   if (!st.alarmOn) {
     st.alarmOn = true;
@@ -108,10 +155,11 @@ function pickEvidence(ctx, id) {
     return;
   }
   const scene = item.kind === 'interview' ? interviewScene : item.kind === 'trap' ? trapScene : documentScene;
-  run(ctx, (alive) => scene(ctx, alive, item));
+  run(ctx, (alive, sctx) => scene(sctx, alive, item), item.id);
 }
 
 function onPick(ctx, spotId) {
+  if (st.busy) { busyPick(ctx, spotId); return; }
   const spot = parseSpot(spotId);
   if (spot.type === 'evidence') pickEvidence(ctx, spot.id);
   else if (spot.type === 'unbooked') unbookedScene(ctx, spot.id);
@@ -140,6 +188,8 @@ function openOutage(ctx) {
 export function enter(ctx) {
   st.token += 1;
   st.busy = false;
+  st.walking = null;
+  st.queued = null;
   st.outageOpen = false;
   st.alarmOn = false;
   const my = st.token;
@@ -172,6 +222,8 @@ export function exit(ctx) {
   st.list?.remove();
   st.list = null;
   st.busy = false;
+  st.walking = null;
+  st.queued = null;
   st.outageOpen = false;
   st.alarmOn = false;
   ctx.world.setMood('evening');

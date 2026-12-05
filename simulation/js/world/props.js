@@ -4,7 +4,7 @@ import { ANCHORS } from './anchors.js';
 import { at, cabinet, openDesk } from './furniture.js';
 import {
   paintWiki, paintTestTool, paintKanban, paintMetrics, paintPipeline, paintMail, paintTerminal,
-  paintRoutingCode, paintCork, paintSticky, paintLabel, paintRack,
+  paintRegistrationCode, paintCork, paintSticky, paintLabel, paintRack, paintSeatsBoard, paintMenuBoard,
 } from './screens.js';
 
 const PI = Math.PI;
@@ -23,6 +23,8 @@ export function buildProps(kit) {
   stagingConsole(kit);
   corkboard(kit);
   stagingRack(kit);
+  seatsBoard(kit);
+  menuBoard(kit);
 }
 
 function screen(kit, w, h, pos, yaw, paint, size, tag) {
@@ -93,7 +95,7 @@ function metricsBoard(kit) {
   screen(kit, 1.26, 0.9, [-11.948, 1.5, z], PI / 2, paintMetrics, [320, 230], 'doc');
 }
 
-// F: the CI pipeline wall screen in the DevOps corner, plus Burak's sticky note.
+// F: the CI pipeline wall screen in the DevOps corner, plus Can's sticky note.
 function pipelineScreen(kit) {
   const [x] = p('pipeline-screen');
   kit.m.box(x, 1.0, -7.99, 1.5, 0.95, 0.05, C.monitor);
@@ -123,10 +125,10 @@ function hrCabinet(kit) {
   kit.m.box(x, 1.3, z, 0.3, 0.06, 0.4, 0x8a6e55);
 }
 
-// T1: the routing engine source, open on an empty developer desk.
+// T1: the registration engine source, open on an empty developer desk.
 function codeDesk(kit) {
   const [x, z] = p('code-desk');
-  openDesk(kit, x, z, -PI / 2, 4, paintRoutingCode);
+  openDesk(kit, x, z, -PI / 2, 4, paintRegistrationCode);
 }
 
 // T2: the staging console: a laptop on a rolling cart inside the server room.
@@ -155,4 +157,23 @@ function corkboard(kit) {
 function stagingRack(kit) {
   const [x] = p('server-room');
   screen(kit, 0.68, 1.95, [x, 1.03, -7.045], 0, paintRack, [128, 320], 'rack');
+}
+
+// Registration week: an LED "Seats left" board above the integration window bay.
+function seatsBoard(kit) {
+  const x = 4.6;
+  const z = -7.97;
+  kit.m.box(x, 2.19, z, 3.14, 0.4, 0.05, C.monitor);
+  screen(kit, 3.04, 0.36, [x, 2.39, z + 0.03], 0, paintSeatsBoard, [1024, 122], 'label');
+}
+
+// The cafeteria menu board, hung on two posts behind the coffee counter.
+function menuBoard(kit) {
+  const x = 7.0;
+  const z = 3.73;
+  [-0.82, 0.82].forEach((dx) => kit.m.box(x + dx, 0.9, z, 0.05, 1.3, 0.05, C.trim));
+  kit.m.box(x, 1.47, z - 0.01, 1.62, 0.7, 0.04, C.shelf);
+  screen(kit, 1.5, 0.62, [x, 1.82, z + 0.015], 0, paintMenuBoard, [512, 212], 'label');
+  kit.glow.box(x, 2.16, z + 0.06, 1.2, 0.02, 0.02, 0xffd9a0);
+  kit.pools.push({ x, y: 0.88, z: z + 0.3, r: 0.9, color: 0xffd9a0, tag: 'lamp' });
 }

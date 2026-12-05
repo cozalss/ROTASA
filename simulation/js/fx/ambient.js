@@ -1,4 +1,4 @@
-// Ambient background: a slow night-time route network drawn on a fixed 2D
+// Ambient background: a slow night-time campus network drawn on a fixed 2D
 // canvas behind the page. Colours come from the theme tokens, so it follows
 // light and dark mode. With reduced motion it draws one still frame.
 import { prefersReducedMotion } from './motion.js';

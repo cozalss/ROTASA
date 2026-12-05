@@ -368,6 +368,12 @@
 .g-truck-body { fill: var(--g-player); }
 .g-truck-cab { fill: #ffb27a; }
 .g-truck-wheel { fill: #08111d; stroke: var(--g-ink-soft); stroke-width: 1; }
+/* The campus shuttle bus (shell-art.js busSvg). */
+.g-bus-body { fill: var(--g-player); }
+.g-bus-stripe { fill: #ffb27a; }
+.g-bus-window { fill: #08111d; opacity: 0.85; }
+.g-bus-door { fill: #08111d; opacity: 0.55; }
+.g-bus-wheel { fill: #08111d; stroke: var(--g-ink-soft); stroke-width: 1; }
 .g-chapter-hint {
   position: absolute; left: 0; right: 0; bottom: max(24px, env(safe-area-inset-bottom, 0px));
   margin: 0; text-align: center;

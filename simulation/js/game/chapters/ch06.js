@@ -9,7 +9,7 @@ const FIRST_TIP_AFTER = 3;
 
 export const meta = {
   step: 6,
-  title: 'The plan',
+  title: 'The improvement plan',
   subtitle: '400 hours, TRY 150,000 and one quarter.',
   objective(state) {
     const { actions, first, revealed } = state.improve;

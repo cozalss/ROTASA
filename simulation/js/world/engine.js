@@ -70,7 +70,8 @@ export function createEngine(container, THREE, { reduced: reducedAtStart, onLost
       extras: extrasPresent(THREE).ssao ? 'ready' : 'idle',
     };
     const look = createLook(THREE, {
-      renderer, scene, rig, glowTex, reduced, lamps: world.lamps, posts: world.posts, trucks: world.traffic.groups,
+      renderer, scene, rig, glowTex, reduced, lamps: world.lamps, posts: world.posts, buses: world.traffic.groups,
+      streetPools: world.pools.get('street'), floorMaterial: world.floorMaterial,
       focusTarget: () => (state.follow && world.cast.isWalking('assessor') ? world.cast.members.get('assessor').rig.root.position : null),
     });
     Object.values(PEOPLE).forEach((p) => { if (p.id !== 'assessor') overlay.ensureTag(p.id, p.name, p.role); });
@@ -422,6 +423,7 @@ function buildWorld(THREE, scene, glowTex, blobTex) {
     traffic, lighting, moods, effects, cast, hotspots, posts,
     lamps: kit.lamps,
     pools: built.pools,
+    floorMaterial: built.solids[0]?.material ?? null,
     screensByAnchor: screensNearAnchors(built.screens),
     dispose() {
       hotspots.dispose();

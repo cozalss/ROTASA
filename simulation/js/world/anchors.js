@@ -3,7 +3,8 @@
 //
 // Floor plan (x to the right, z towards the viewer), office floor is x -12..12, z -8..8:
 //   back row  (z -8..-3.6): CTO office · meeting room · server room · integration · DevOps
-//   middle    (z -2.4..2.2): QA · routing · field · kanban · product owners
+//   middle    (z -2.4..2.2): QA · registration · mobile · kanban · product owners
+//   (the ids 'routing-desk' and 'field-desk' are internal and kept stable)
 //   front     (z 3..8):     war room · lounge · mail desk · coffee · entrance
 // yaw 0 faces +z (towards the camera side); yaw PI faces -z.
 

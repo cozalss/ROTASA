@@ -5,6 +5,8 @@ import { showGlossary } from './glossary.js';
 import { RATINGS } from '../data/tmmi.js';
 import { BUDGET } from '../data/decisions.js';
 import { BASE_MINUTES, LEVEL3_SCOPE_PENALTY } from '../logic/assessment.js';
+import { showGuide } from './learning.js';
+import { UNITS } from '../data/learning.js';
 
 const MIN_PER_HOUR = 60;
 
@@ -63,6 +65,11 @@ function ratingsSection() {
     h('p', { class: 'sh-muted' }, 'A process area takes its weakest goal’s rating. Level 2 needs all six process areas at Largely or Fully.'));
 }
 
+function learnSection() {
+  return section('What you will learn',
+    h('ul', { class: 'sh-learn' }, UNITS.map((u) => h('li', {}, h('b', {}, `${u.id} · ${u.title}. `), u.objective))));
+}
+
 function dossierSection() {
   return section('The dossier',
     h('p', {}, 'Your notebook. It holds every document you collected, the rating sheets, the conclusion, the report and the plan. ',
@@ -78,20 +85,22 @@ export function showHowToPlay(onClose) {
     className: 'sh-panel-how',
     onClose,
     body: h('div', { class: 'sh-how' },
-      h('p', { class: 'sh-lede' }, 'You are the external assessor. Rotaşa’s CTO wants to know how far the company is from TMMi Level 2. ',
+      h('p', { class: 'sh-lede' }, 'You are the external assessor. Kampüsya’s CTO wants to know how far the company is from TMMi Level 2. ',
         'You have one day on site, then the findings meeting.'),
       h('div', { class: 'sh-how-grid' },
         h('div', {}, controlsSection(), budgetSection(), dossierSection()),
-        h('div', {}, chaptersSection(), ratingsSection())),
+        h('div', {}, learnSection(), chaptersSection(), ratingsSection())),
       h('p', { class: 'sh-how-gloss' },
+        h('button', { type: 'button', class: 'gd-btn gd-btn-ghost', onClick: () => showGuide() }, 'Open the TMMi guide'),
+        ' ',
         h('button', { type: 'button', class: 'gd-btn gd-btn-ghost', onClick: () => showGlossary() }, 'Open the glossary'),
-        ' Every TMMi word in the game, in plain language.')),
+        ' The process areas and every TMMi word, in plain language.')),
   });
 }
 
 const CREDITS = [
   ['Team', ['Cem Özal', 'Sertaç Ataç']],
-  ['Case', ['Rotaşa Technology case pack, provided by the course. Rotaşa and every person in it are fictional.']],
+  ['Case', ['Kampüsya case written by the team. Kampüsya and every person in it are fictional.']],
   ['Built with', ['Three.js r128 (MIT)', 'GSAP 3.12.5 (GreenSock standard license)', 'Big Shoulders Display, Public Sans, JetBrains Mono (SIL Open Font License)']],
 ];
 
@@ -103,7 +112,7 @@ const SOURCES = [
 /** Opens the Credits panel. Returns close(). */
 export function showCredits(onClose) {
   return openPanel({
-    kicker: 'Rotaşa Assessment Desk',
+    kicker: 'Kampüsya Assessment Desk',
     title: 'Credits',
     className: 'sh-panel-credits',
     onClose,

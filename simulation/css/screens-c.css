@@ -472,3 +472,33 @@ dt.c-path-expert { color: var(--expert); }
 .c-path-same { color: var(--ink-soft); }
 .c-path-table tr.is-warn td.c-path-player, .c-path-table tr.is-bad td.c-path-player { background: var(--player-soft); font-weight: 600; }
 .c-path-table tr:not(.is-good) td.c-path-expert { background: var(--expert-soft); }
+
+/* Narrow cards: the rating chip wraps under the process-area name instead of
+   running past the card edge. */
+.c-brief-card header { flex-wrap: wrap; }
+.c-brief-card header b { flex: 1 1 8em; min-width: 0; }
+.c-brief-card header .chip { max-width: 100%; white-space: normal; line-height: 1.2; }
+
+/* Step 7: "Play again" asks before it erases the save. */
+.reflect-confirm {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 16px 18px;
+  border-radius: var(--radius-m);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--warn);
+  background: var(--warn-soft);
+}
+.reflect-confirm-title { font: 700 var(--step-1)/1.2 var(--font-body); }
+.reflect-confirm-text { color: var(--ink-soft); }
+.reflect-confirm .btn-row { justify-content: flex-end; }
+
+/* Phones: the ratings table fits the width (narrow letter columns, wrapping
+   status) instead of hiding its last column in a sideways scroll. */
+@media (max-width: 560px) {
+  .c-rm table { min-width: 0; }
+  .c-rm th, .c-rm td { padding-inline: 6px; }
+  .c-rm-cell { width: 2.6em; }
+  .c-rm .chip { font-size: 0.625rem; padding: 3px 5px; }
+}

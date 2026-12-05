@@ -5,6 +5,8 @@ import { stepHeader, stepLayout, navRow, evidenceBag } from '../components.js';
 import { PROCESS_AREAS, ALL_GOALS, RATINGS, REASONED_GOALS } from '../../data/tmmi.js';
 import { DEFAULT_PA, paTabs, goalCard, ratingSheet, openPa } from './assess-parts.js';
 import { joinAnd } from '../../i18n/i18n.js';
+import { lessonDetails } from '../lesson.js';
+import { unitOfPa } from '../../data/learning.js';
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -62,9 +64,10 @@ function paPanel(state, ctx, pa) {
   const next = PROCESS_AREAS[index + 1];
   return h('section', { class: 'pa-panel', id: 'pa-panel', role: 'tabpanel', 'aria-labelledby': `tab-${pa.id}` },
     h('header', { class: 'pa-head' },
-      h('p', { class: 'eyebrow' }, `${pa.code} · ${plural(pa.goals.length, 'goal')}`),
+      h('p', { class: 'eyebrow' }, `${unitOfPa(pa.id).id} · ${pa.code} · ${plural(pa.goals.length, 'goal')}`),
       h('h2', { class: 'section-title' }, pa.name),
-      h('p', { class: 'pa-purpose' }, h('b', {}, 'Purpose. '), pa.purpose)),
+      h('p', { class: 'pa-purpose' }, h('b', {}, 'Purpose. '), pa.purpose),
+      lessonDetails(pa)),
     h('div', { class: 'goal-list' }, pa.goals.map((goal) => goalCard(state, ctx, goal))),
     next
       ? h('button', { type: 'button', class: 'btn btn-secondary pa-next', onClick: () => openPa(ctx, next.id) },

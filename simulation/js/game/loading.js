@@ -1,4 +1,4 @@
-// Full-screen loading screen: logo, a route progress bar with a moving truck
+// Full-screen loading screen: logo, a progress bar with a moving campus shuttle bus
 // and rotating tips. Progress follows resolved tasks; it never hangs.
 import { h } from '../ui/dom.js';
 import { gameLayer } from './toast.js';
@@ -23,7 +23,7 @@ export const TIPS = Object.freeze([
   'Level 2 is staged: all six process areas must reach Largely or Fully.',
   'A "?" is an honest rating when the key evidence was never collected.',
   'The sponsor owns the findings, not the names behind them.',
-  'Release 4.1 went out with 73% of the regression run. Ask why, not who.',
+  'Release 3.4 went out with 73% of the regression run. Ask why, not who.',
 ]);
 
 function toRunner(task) {
@@ -96,7 +96,7 @@ export function showLoading({ tasks = [], label = 'Preparing the office' } = {})
   const stopTips = tipRotator(view.tip);
 
   let shown = 0;
-  // Real progress leaves a small share for a slow creep, so the truck keeps
+  // Real progress leaves a small share for a slow creep, so the bus keeps
   // moving while one task is slow; it never outruns the minimum display time.
   const target = () => {
     const real = runners.length ? settled / runners.length : 1;

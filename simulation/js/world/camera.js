@@ -6,6 +6,8 @@ const AZIMUTH = 0.74;     // radians from +z towards +x
 const ELEVATION = 0.6;    // radians above the horizon
 const DISTANCE = 70;
 const TWEEN_S = 1.15;
+// While a preset is held, follow waits until the walker is this far inside the view (share of the half-size).
+const HOLD_INSIDE = 0.9;
 
 export function createCameraRig(THREE) {
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 220);
@@ -19,6 +21,10 @@ export function createCameraRig(THREE) {
   let aspect = 1;
   let viewportH = 1;
   let tween = null;
+  // A preset or focus the game asked for: the camera keeps it until the walker
+  // walks into it (an entering walker no longer drags the camera away from
+  // where they are going). Drag-pan or zoom ends the hold.
+  let held = false;
 
   function visibleHeight() {
     return Math.max(s.span, s.fitW / aspect);
@@ -51,6 +57,7 @@ export function createCameraRig(THREE) {
   // Move to a target/span; resolves when the camera arrives.
   function moveTo(target, span, fitW, { instant = false } = {}) {
     kill();
+    held = true;
     const to = { x: target[0], y: target[1], z: target[2], span, fitW };
     const gsap = window.gsap;
     if (instant || !gsap) {
@@ -89,6 +96,7 @@ export function createCameraRig(THREE) {
     // Drag-pan by a pixel delta.
     pan(dx, dy) {
       kill();
+      held = false;
       const upp = visibleHeight() / viewportH;
       s.x += (-right.x * dx + ahead.x * dy / Math.sin(ELEVATION)) * upp;
       s.z += (-right.z * dx + ahead.z * dy / Math.sin(ELEVATION)) * upp;
@@ -97,6 +105,7 @@ export function createCameraRig(THREE) {
     },
     zoom(factor) {
       kill();
+      held = false;
       s.span *= factor;
       s.fitW = Math.min(s.fitW, s.span * 1.6);
       clamp();
@@ -110,6 +119,10 @@ export function createCameraRig(THREE) {
       const sy = rel.dot(ahead) * Math.sin(ELEVATION);
       const h = visibleHeight() / 2;
       const w = h * aspect;
+      if (held) {
+        if (Math.abs(sx) > w * HOLD_INSIDE || Math.abs(sy) > h * HOLD_INSIDE) return;
+        held = false;
+      }
       const k = Math.min(1, dt * 2.5);
       const ox = Math.abs(sx) > w * 0.6 ? (sx - Math.sign(sx) * w * 0.6) * k : 0;
       const oy = Math.abs(sy) > h * 0.55 ? (sy - Math.sign(sy) * h * 0.55) * k : 0;

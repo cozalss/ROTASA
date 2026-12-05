@@ -8,13 +8,14 @@ import { routeBackdrop } from './shell-art.js';
 import { showSettings } from './settings.js';
 import { showHowToPlay, showCredits } from './shell-panels.js';
 import { getLang, setLang } from '../i18n/i18n.js';
+import { guideName, showGuide, keepCase } from './learning.js';
 
 export { showLoading } from './loading.js';
 export { showHowToPlay, showCredits } from './shell-panels.js';
 export { showSettings } from './settings.js';
 
 const TAGLINE = 'One day. Six process areas. Your call.';
-const FOOTER = 'TMMi v2.0 · Case: Rotaşa Technology';
+const FOOTER = 'TMMi v2.0 · Case: Kampüsya Teknoloji';
 const BLOCKERS = '[aria-modal="true"], .g-chapter, .g-dialogue-layer, .sh-loading, .sh-title, #doc-viewer:not([hidden])';
 
 let pauseClose = null;
@@ -24,8 +25,9 @@ let pauseClose = null;
 function titleItems(opts, askNewGame) {
   return [
     opts.hasSave ? { id: 'continue', label: 'Continue', hint: opts.saveLabel || 'Pick up where you left off', onSelect: opts.onContinue } : null,
-    { id: 'new', label: 'New game', hint: 'Start a fresh assessment of Rotaşa', onSelect: opts.hasSave ? askNewGame : opts.onNewGame },
+    { id: 'new', label: 'New game', hint: 'Start a fresh assessment of Kampüsya', onSelect: opts.hasSave ? askNewGame : opts.onNewGame },
     opts.onTrophies ? { id: 'trophies', label: 'Trophies', hint: 'Marks of good assessment practice', onSelect: opts.onTrophies } : null,
+    { id: 'guide', label: guideName(), hint: 'The six process areas in plain words', onSelect: () => showGuide() },
     { id: 'how', label: 'How to play', hint: 'Controls, chapters, ratings', onSelect: opts.onHowToPlay || (() => showHowToPlay()) },
     { id: 'settings', label: 'Settings', hint: 'Sound, text speed, graphics, motion', onSelect: opts.onSettings || (() => showSettings()) },
     { id: 'credits', label: 'Credits', hint: 'Sources and tools', onSelect: opts.onCredits || (() => showCredits()) },
@@ -60,12 +62,12 @@ function titleView(opts) {
     h('div', { class: 'sh-bg-grain', 'aria-hidden': 'true' }),
     h('div', { class: 'sh-title-inner' },
       h('header', { class: 'sh-title-head' },
-        h('p', { class: 'sh-kicker sh-title-kicker' }, h('span', { class: 'sh-beacon', 'aria-hidden': 'true' }), 'Informal TMMi assessment · Night shift'),
+        h('p', { class: 'sh-kicker sh-title-kicker' }, h('span', { class: 'sh-beacon', 'aria-hidden': 'true' }), h('span', {}, keepCase('Informal TMMi assessment · Registration week'))),
         logo('xl'),
         h('p', { class: 'sh-tagline' }, TAGLINE)),
       slot),
     h('footer', { class: 'sh-title-foot' },
-      h('span', {}, FOOTER),
+      h('span', {}, keepCase(FOOTER)),
       h('span', { class: 'sh-title-keys', 'aria-hidden': 'true' }, h('kbd', { class: 'sh-kbd' }, '↑'), h('kbd', { class: 'sh-kbd' }, '↓'), ' choose ', h('kbd', { class: 'sh-kbd' }, 'Enter'), ' select')));
   return { el, slot, opts };
 }
@@ -137,6 +139,7 @@ function pauseItems(opts, close) {
     opts.onDossier ? { id: 'dossier', label: 'Dossier', hint: 'Your notes, evidence and decisions', onSelect: then(opts.onDossier) } : null,
     { id: 'settings', label: 'Settings', onSelect: opts.onSettings || (() => showSettings()) },
     opts.onTrophies ? { id: 'trophies', label: 'Trophies', hint: 'Marks of good assessment practice', onSelect: opts.onTrophies } : null,
+    { id: 'guide', label: guideName(), onSelect: () => showGuide() },
     { id: 'how', label: 'How to play', onSelect: () => showHowToPlay() },
     { id: 'title', label: 'Quit to title', hint: 'Progress is saved automatically', onSelect: then(opts.onTitle) },
   ].filter(Boolean);
@@ -164,7 +167,7 @@ export function showPause(opts = {}) {
 
   const m = menu(pauseItems(opts, () => close(false)), { label: 'Pause menu', className: 'sh-menu-pause' });
   const card = h('section', { class: 'sh-pause-card', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'sh-pause-title' },
-    h('p', { class: 'sh-kicker' }, opts.chapterLabel || 'Rotaşa Assessment Desk'),
+    h('p', { class: 'sh-kicker' }, opts.chapterLabel || 'Kampüsya Assessment Desk'),
     h('h2', { class: 'sh-pause-title', id: 'sh-pause-title' }, 'Paused'),
     m.el);
   const root = h('div', { class: 'sh-pause' }, routeBackdrop({ cls: 'sh-routes sh-pause-routes', still: true }), card);

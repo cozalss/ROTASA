@@ -2,7 +2,7 @@
 // Keys are the English source strings; edit the translations, keep the keys.
 export default {
  "strings": {
-  "Briefing": "Bilgilendirme",
+  "Briefing": "Brifing",
   "Plan": "Planla",
   "Collect evidence": "Kanıt topla",
   "Assess": "Derecelendir",
@@ -55,9 +55,7 @@ export default {
   "Decision changes later steps": "Karar sonraki adımları değiştirir",
   "Only evidence collected in Step 2 appears here. A goal whose key evidence was skipped shows an empty evidence list, so the earlier time choices become visible.": "Burada yalnızca Adım 2’de toplanan kanıt görünür. Anahtar kanıtı atlanan bir hedefin kanıt listesi boş görünür; böylece önceki zaman tercihleri ortaya çıkar.",
   "Outage": "Kesinti",
-  "Time window · today on site": "Süre penceresi · bugün sahada",
   " min left": " dk kaldı",
-  "Window": "Pencere",
   "Spent": "Harcanan",
   "On offer": "Sunulan",
   " Requests cannot be undone: once you ask, the time is spent.": " Talepler geri alınamaz: bir kez istediğinde süre harcanmış olur.",
@@ -65,11 +63,10 @@ export default {
   "On-site event · decided": "Saha olayı · karara bağlandı",
   "On-site event · decide now": "Saha olayı · şimdi karar ver",
   "Staging is down": "Staging çöktü",
-  "The Integration team’s data migration broke the Routing team’s API tests. Two teams are arguing in Slack about who may use staging. Burak from DevOps is trying to bring it back. How do you use the next hour?": "Integration ekibinin veri taşıması Routing ekibinin API testlerini bozdu. İki ekip Slack’te staging’i kimin kullanabileceğini tartışıyor. DevOps’tan Burak sistemi geri getirmeye çalışıyor. Önümüzdeki saati nasıl kullanırsın?",
   "Open observation": "Gözlemi aç",
   "Your choice is final. New requests wait until you decide. Options that cost more than your time left are disabled.": "Seçimin kesindir. Yeni talepler sen karar verene kadar bekler. Kalan süreni aşan seçenekler devre dışıdır.",
-  "Event · the plan meets reality": "Olay · plan gerçekle buluşuyor",
-  "The outage appears after the third request. Watching it is the only source of first-hand evidence for TEV G3 (managing test environments) and feeds IH G3 (configuration management).": "Kesinti üçüncü taleptan sonra ortaya çıkar. Onu izlemek, TEV G3 (test ortamlarını yönetme) için tek birinci elden kanıt kaynağıdır ve IH G3’ü (yapılandırma yönetimi) besler.",
+  "Event · the plan meets reality": "Olay · plan gerçeğe çarpıyor",
+  "The outage appears after the third request. Watching it is the only source of first-hand evidence for TEV G3 (managing test environments) and feeds IH G3 (configuration management).": "Kesinti üçüncü talepten sonra ortaya çıkar. Onu izlemek, TEV G3 (test ortamlarını yönetme) için tek birinci elden kanıt kaynağıdır ve IH G3’ü (yapılandırma yönetimi) besler.",
   "Respond to the outage first": "Önce kesintiye müdahale et",
   "Not enough time": "Yeterli süre yok",
   "Collected": "Toplandı",
@@ -78,7 +75,6 @@ export default {
   " · already held, no cost. It is in your evidence bag.": " · zaten yapıldı, maliyeti yok. Kanıt çantanda.",
   "People you did not book": "Randevu almadığın kişiler",
   "Not booked in Step 1": "Adım 1’de randevu alınmadı",
-  "You are on site at Rotaşa for one day. Choose what to read and whom to talk to. The time window is smaller than everything on offer, so every request is a choice.": "Rotaşa’da bir günlüğüne sahadasın. Neyi okuyacağını ve kiminle konuşacağını seç. Süre penceresi sunulan her şeyden küçük; yani her talep bir tercih.",
   "Evidence in TAMAR": "TAMAR’da kanıt",
   "TAMAR names the evidence types: staff interviews, documents, evaluation questionnaires and customer surveys (§2.1.2). An informal assessment needs only one type and accepts it as it stands (§2.2.4.6–7). Your own observation on site is another source: nobody prepared it for you.": "TAMAR kanıt türlerini sayar: personel görüşmeleri, belgeler, değerlendirme anketleri ve müşteri anketleri (§2.1.2). Gayri resmi bir değerlendirme yalnızca tek bir türe ihtiyaç duyar ve onu olduğu gibi kabul eder (§2.2.4.6–7). Sahadaki kendi gözlemin de başka bir kaynaktır: onu senin için kimse hazırlamadı.",
   "Each card is tagged: document (a work product), record (a by-product the work leaves), interview, account (compiled for you: F and J) or observation.": "Her kart etiketlidir: belge (bir iş ürünü), kayıt (işin geride bıraktığı yan ürün), görüşme, derleme (senin için hazırlanmış: F ve J) ya da gözlem.",
@@ -88,11 +84,11 @@ export default {
   "Only the people you booked in Step 1 are free to meet you.": "Yalnızca Adım 1’de randevu aldığın kişiler seninle görüşmeye müsait.",
   "Other ways to spend time": "Zamanı değerlendirmenin diğer yolları",
   "Things you could also do while you are on site.": "Sahadayken yapabileceğin diğer şeyler.",
-  "Requirement 4 · Limited resource": "Gereksinim 4 · Sınırlı kaynak",
-  "Only collected evidence appears in Step 3. Document E unlocks the data argument in Step 5. Document F (or the DevOps interview) decides whether you learn about the unmasked test data.": "Adım 3’te yalnızca toplanan kanıt görünür. E belgesi Adım 5’teki veri argümanının kilidini açar. F belgesi (ya da DevOps görüşmesi) maskelenmemiş test verisini öğrenip öğrenmeyeceğini belirler.",
+  "Design · Limited resource": "Tasarım · Sınırlı kaynak",
+  "Only collected evidence appears in Step 3. Document E unlocks the data argument in Step 5. Document F (or the DevOps interview) decides whether you learn about the unmasked test data.": "Adım 3’te yalnızca toplanan kanıt görünür. Belge E, Adım 5’teki veri argümanının kilidini açar. Belge F (ya da DevOps görüşmesi), maskelenmemiş test verisini öğrenip öğrenmeyeceğini belirler.",
   "Decide how to handle the staging outage.": "Staging kesintisini nasıl ele alacağına karar ver.",
   "Initiating": "Başlatma",
-  "Sponsor and goal set; no owner or improvement team yet": "Sponsor ve hedef belirlendi; henüz sahip ya da iyileştirme ekibi yok",
+  "Sponsor and goal set; no owner or improvement team yet": "Sponsor ve hedef belirlendi; henüz sorumlu ya da iyileştirme ekibi yok",
   "Diagnosing": "Teşhis",
   "This assessment": "Bu değerlendirme",
   "Establishing": "Oluşturma",
@@ -120,21 +116,21 @@ export default {
   "Lock the plan": "Planı kilitle",
   "Locked plans cannot be changed.": "Kilitlenen planlar değiştirilemez.",
   "Choose actions and the one that starts first.": "Eylemleri ve ilk başlayacak olanı seç.",
-  " of the expert’s actions are in your plan.": " uzmanın eylemi planında yer alıyor.",
+  " expert actions are in your plan.": " uzman eylemi planında yer alıyor.",
   "Why the expert chose this set": "Uzman bu seti neden seçti",
   "First action": "İlk eylem",
   "Document I · improvement proposals": "Belge I · iyileştirme önerileri",
   "Spend one quarter": "Bir çeyrek harca",
   "An action you cannot afford is greyed out. Remove another action to make room.": "Karşılayamayacağın bir eylem soluk görünür. Yer açmak için başka bir eylemi kaldır.",
-  "Requirement · Decision under a constrained resource": "Gereksinim · Kısıtlı kaynak altında karar",
-  "Two budgets bind at once: hours and cash. The per-PR environments alone take 120 hours and 60% of the cash, so choosing them visibly squeezes the governance work. The coverage strip ties each action back to the player’s own Step 4 ratings.": "İki bütçe aynı anda bağlayıcıdır: saat ve nakit. Yalnızca PR başına ortamlar 120 saati ve nakdin %60’ını alır; bu yüzden onları seçmek yönetişim işini gözle görülür biçimde sıkıştırır. Kapsam şeridi her eylemi oyuncunun kendi Adım 4 derecelendirmelerine bağlar.",
+  "Design · Decision under a constrained resource": "Tasarım · Kısıtlı kaynak altında karar",
+  "Two budgets bind at once: hours and cash. The per-PR environments alone take 120 hours and 60% of the cash, so choosing them visibly squeezes the governance work. The coverage strip ties each action back to the player’s own Step 4 ratings.": "İki bütçe aynı anda bağlayıcıdır: saat ve nakit. PR başına ortamlar tek başına 120 saati ve nakdin %60’ını alır; bu yüzden onları seçmek yönetişim işini gözle görülür biçimde sıkıştırır. Kapsam şeridi her eylemi oyuncunun kendi Adım 4 derecelendirmelerine bağlar.",
   "Decision": "Karar",
   "Which action starts first, in Sprint 39?": "Sprint 39’da hangi eylem ilk başlar?",
-  "Requirement · Prioritization with expert comparison": "Gereksinim · Uzman karşılaştırmalı önceliklendirme",
+  "Design · Prioritization with expert comparison": "Tasarım · Uzman karşılaştırmalı önceliklendirme",
   "After locking, every action shows whether the player, the expert, or both chose it, and the expert explains the set and the first step.": "Kilitledikten sonra her eylem, onu oyuncunun, uzmanın ya da ikisinin seçtiğini gösterir; uzman da seti ve ilk adımı açıklar.",
   "Lock your plan to continue.": "Devam etmek için planını kilitle.",
   "IDEAL: where are we?": "IDEAL: neredeyiz?",
-  "TMMi does not say how to improve. IDEAL is a common cycle for it (TMMi v2.0 §1.6.1). Initiating is not finished: there is a sponsor and a goal, but no owner or improvement team yet. The assessment was Diagnosing; Establishing (set priorities, plan actions) comes next, and this step drafts it.": "TMMi nasıl iyileştirileceğini söylemez. IDEAL bunun için yaygın bir döngüdür (TMMi v2.0 §1.6.1). Başlatma bitmedi: bir sponsor ve bir hedef var, ancak henüz sahip ya da iyileştirme ekibi yok. Değerlendirme Teşhis aşamasıydı; sırada Oluşturma (öncelikleri belirle, eylemleri planla) var ve bu adım onu taslaklar.",
+  "TMMi does not say how to improve. IDEAL is a common cycle for it (TMMi v2.0 §1.6.1). Initiating is not finished: there is a sponsor and a goal, but no owner or improvement team yet. The assessment was Diagnosing; Establishing (set priorities, plan actions) comes next, and this step drafts it.": "TMMi nasıl iyileştirileceğini söylemez. IDEAL bunun için yaygın bir döngüdür (TMMi v2.0 §1.6.1). Başlatma bitmedi: bir sponsor ve bir hedef var, ancak henüz sorumlu ya da iyileştirme ekibi yok. Değerlendirme Teşhis aşamasıydı; sırada Oluşturma (öncelikleri belirle, eylemleri planla) var ve bu adım onun taslağını çıkarır.",
   "Fix the weakest links": "En zayıf halkaları düzelt",
   "A level is only as strong as its weakest process area. Work on the goals that hold the level you are aiming for down. Level 3 topics can wait until Level 2 holds.": "Bir seviye, en zayıf süreç alanı kadar güçlüdür. Hedeflediğin seviyeyi aşağıda tutan hedefler üzerinde çalış. Seviye 3 konuları, Seviye 2 oturana kadar bekleyebilir.",
   "Turn findings into a plan the budget can carry.": "Bulguları bütçenin taşıyabileceği bir plana dönüştür.",
@@ -153,28 +149,27 @@ export default {
   "Goal": "Hedef",
   "decisions on the expert’s path": "uzmanın yolundaki kararlar",
   "goal ratings the expert accepts": "uzmanın kabul ettiği hedef derecelendirmeleri",
-  "goal ratings far off or unsupported": "uzaktaki veya desteksiz hedef derecelendirmeleri",
-  "Rotaşa · six months later": "Rotaşa · altı ay sonra",
+  "goal ratings far off or unsupported": "çok farklı ya da dayanaksız hedef derecelendirmeleri",
   "What happened next": "Sonra ne oldu",
   "Each event names the decision that caused it.": "Her olay, onu doğuran kararı belirtir.",
-  "Debrief": "Değerlendirme toplantısı",
+  "Debrief": "Değerlendirme özeti",
   "Your path and the expert’s path": "Senin yolun ve uzmanın yolu",
   "Every decision you made, next to the expert’s, with the reason it matters.": "Verdiğin her karar, uzmanınkinin yanında ve neden önemli olduğuyla birlikte.",
-  "Requirement · Final screen compares the player’s path with the expert’s path and explains each difference": "Gereksinim · Son ekran oyuncunun yolunu uzmanın yoluyla karşılaştırır ve her farkı açıklar",
+  "Design · Final screen compares the player’s path with the expert’s path and explains each difference": "Tasarım · Son ekran oyuncunun yolunu uzmanın yoluyla karşılaştırır ve her farkı açıklar",
   "Every decision point from Steps 1–6 is listed with the player’s choice, the expert’s choice, a status and the expert’s reason. The consequences above name the step that caused them.": "Adım 1–6’daki her karar noktası; oyuncunun seçimi, uzmanın seçimi, bir durum ve uzmanın gerekçesiyle listelenir. Yukarıdaki sonuçlar, onlara yol açan adımı belirtir.",
   "Ratings": "Derecelendirmeler",
   "Twenty-one goals, side by side": "Yirmi bir hedef, yan yana",
-  "A rating is judged against the evidence you had. A rating without its key evidence is unsupported, even if the letter matches.": "Bir derecelendirme, elinde bulunan kanıta göre yargılanır. Anahtar kanıtı olmayan bir derecelendirme, harf eşleşse bile desteksizdir.",
+  "A rating is judged against the evidence you had. A rating without its key evidence is unsupported, even if the letter matches.": "Bir derecelendirme, elinde bulunan kanıta göre yargılanır. Anahtar kanıtı olmayan bir derecelendirme, harf eşleşse bile dayanaksızdır.",
   "Back to Step 6": "Adım 6’ya dön",
   "Play again": "Tekrar oyna",
-  "Debrief question": "Değerlendirme sorusu",
-  "Which piece of evidence, if you had collected it, would have changed one of your ratings?": "Hangi kanıt parçasını toplamış olsaydın, derecelendirmelerinden birini değiştirirdi?",
+  "Debrief question": "Değerlendirme özeti sorusu",
+  "Which piece of evidence, if you had collected it, would have changed one of your ratings?": "Hangi kanıtı toplamış olsaydın derecelendirmelerinden biri değişirdi?",
   "Scope and assessment type (Step 1) shaped the CTO meeting in Step 5.": "Kapsam ve değerlendirme türü (Adım 1), Adım 5’teki CTO toplantısını şekillendirdi.",
   "Evidence you skipped in Step 2 removed arguments in Step 5.": "Adım 2’de atladığın kanıt, Adım 5’te argümanlarını elinden aldı.",
-  "Your Step 3 ratings decided the level in Step 4 and the gaps you funded in Step 6.": "Adım 3’teki derecelendirmelerin Adım 4’teki seviyeyi ve Adım 6’da fonladığın boşlukları belirledi.",
+  "Your Step 3 ratings decided the level in Step 4 and the gaps you funded in Step 6.": "Adım 3’teki derecelendirmelerin, Adım 4’teki seviyeyi ve Adım 6’da bütçe ayırdığın boşlukları belirledi.",
   "IDEAL: Learning": "IDEAL: Öğrenme",
   "The last IDEAL phase checks which benefits were achieved before the next cycle starts (TMMi v2.0 §1.6.1). This screen is that check for you.": "Son IDEAL aşaması, sonraki döngü başlamadan önce hangi faydaların sağlandığını kontrol eder (TMMi v2.0 §1.6.1). Bu ekran senin için o kontroldür.",
-  "Six months on: what your decisions did, and where the expert went another way.": "Altı ay sonra: kararlarının ne yaptığı ve uzmanın nerede farklı yola saptığı."
+  "Six months on: what your decisions did, and where the expert went another way.": "Altı ay sonra: kararlarının neye yol açtığı ve uzmanın nerede başka bir yol seçtiği."
  },
  "templates": [
   [
@@ -219,7 +214,7 @@ export default {
   ],
   [
    "{0} / {1} characters minimum",
-   "{0} / {1} karakter minimum"
+   "{0} / {1} karakter (en az)"
   ],
   [
    "An expert panel would also accept {0}.",
@@ -238,8 +233,8 @@ export default {
    "Derecelendirme: {0}"
   ],
   [
-   "Requirement · Written reasoning ({0} of 2)",
-   "Gereksinim · Yazılı gerekçe ({0} / 2)"
+   "Design · Written reasoning ({0} of 2)",
+   "Tasarım · Yazılı gerekçe ({0} / 2)"
   ],
   [
    "{0} {1}: {2} of {3} rated",
@@ -271,7 +266,7 @@ export default {
   ],
   [
    "You have {0} min on site after the opening meeting.",
-   "Açılış toplantısından sonra sahada {0} dk’n var."
+   "Açılış toplantısından sonra sahada {0} dakikan var."
   ],
   [
    "{0} min",
@@ -307,7 +302,7 @@ export default {
   ],
   [
    "Total requestable time is far above the budget: {0} min on offer against a {1} min window. Requests are irreversible, so the player has to prioritise.",
-   "Talep edilebilir toplam süre bütçenin çok üzerinde: {1} dk’lık pencereye karşı {0} dk sunuluyor. Talepler geri alınamaz; bu yüzden oyuncunun öncelik belirlemesi gerekir."
+   "Talep edilebilir toplam süre bütçenin çok üzerinde: {1} dk’lık süreye karşı {0} dk sunuluyor. Talepler geri alınamaz; bu yüzden oyuncunun öncelik belirlemesi gerekir."
   ],
   [
    "Collect at least {0} items.",
@@ -347,7 +342,7 @@ export default {
   ],
   [
    "People across the company proposed fifteen actions. The CTO gives {0} person-hours and TRY {1} for one quarter. No new hires. Choose the actions that close your weakest Level 2 gaps.",
-   "Şirketin farklı yerlerinden kişiler on beş eylem önerdi. CTO bir çeyrek için {0} kişi-saat ve {1} TL veriyor. Yeni işe alım yok. En zayıf Seviye 2 boşluklarını kapatan eylemleri seç."
+   "Şirketin farklı ekiplerinden on beş eylem önerisi geldi. CTO bir çeyrek için {0} kişi-saat ve {1} TL veriyor. Yeni işe alım yok. En zayıf Seviye 2 boşluklarını kapatan eylemleri seç."
   ],
   [
    "Your plan: {0} h and TRY {1}. One action must start first; the others wait for it or run beside it.",

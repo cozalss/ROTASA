@@ -1,4 +1,4 @@
-// Chapter 1 · The opening call. Walk to Murat, hold the opening meeting (H1),
+// Chapter 1 · The opening call. Walk to Tolga, hold the opening meeting (H1),
 // then lock three decisions as dialogue choices: scope, assessment type and
 // the two interviews (booked on a board over the office). Writes the same
 // state as the Plan screen, so the dossier shows the same decisions.
@@ -12,7 +12,7 @@ import { showVerdict } from '../cues.js';
 import { createBoard, bookingHotspots, BOOK_PREFIX } from './ch01-board.js';
 import { joinAnd } from '../../i18n/i18n.js';
 
-const MURAT = 'cto-office';
+const TOLGA = 'cto-office';
 const DOSSIER = 'dossier';
 
 const st = { token: 0, met: false, busy: false, board: null };
@@ -34,26 +34,26 @@ function objective(state) {
   const { plan } = state;
   const done = lockCount(plan);
   let text = 'Plan locked. Press Continue to start your day on site.';
-  if (!st.met && done === 0) text = 'Click Murat Kaya, the CTO, in his office to start the opening meeting.';
-  else if (!plan.scopeLocked) text = 'Decision 1 of 3: agree the scope with Murat. Click Murat to talk.';
-  else if (!plan.typeLocked) text = 'Decision 2 of 3: agree what kind of assessment this is. Click Murat to talk.';
+  if (!st.met && done === 0) text = 'Click Tolga Erdem, the CTO, in his office to start the opening meeting.';
+  else if (!plan.scopeLocked) text = 'Decision 1 of 3: agree the scope with Tolga. Click Tolga to talk.';
+  else if (!plan.typeLocked) text = 'Decision 2 of 3: agree what kind of assessment this is. Click Tolga to talk.';
   else if (!plan.interviewsLocked) text = `Decision 3 of 3: book ${INTERVIEW_SLOTS} interviews (${plan.interviews.length} of ${INTERVIEW_SLOTS} booked), then Confirm.`;
   return { text, done, total: 3 };
 }
 
 // ---------- world staging ----------
 
-function muratSpot(plan) {
+function tolgaSpot(plan) {
   const locked = allLocked(plan);
-  return { id: 'murat', anchor: MURAT, label: 'Murat Kaya', sublabel: locked ? 'CTO · plan agreed' : 'CTO · click to talk', kind: 'person', state: locked ? 'done' : 'available' };
+  return { id: 'tolga', anchor: TOLGA, label: 'Tolga Erdem', sublabel: locked ? 'CTO · plan agreed' : 'CTO · click to talk', kind: 'person', state: locked ? 'done' : 'available' };
 }
 
 function stage(ctx, state) {
   const booking = Boolean(st.board);
-  ctx.world.setHotspots(booking ? bookingHotspots(state.plan) : [muratSpot(state.plan)], (id) => onPick(ctx, id));
+  ctx.world.setHotspots(booking ? bookingHotspots(state.plan) : [tolgaSpot(state.plan)], (id) => onPick(ctx, id));
   document.body.classList.toggle('gd-show-labels', booking);
   if (allLocked(state.plan)) ctx.pointTo(null);
-  else ctx.pointTo(booking ? null : MURAT);
+  else ctx.pointTo(booking ? null : TOLGA);
   showContinue(ctx, state);
 }
 
@@ -64,7 +64,7 @@ function showContinue(ctx, state) {
 
 function onPick(ctx, id) {
   if (id.startsWith(BOOK_PREFIX)) { toggleBooking(ctx, id.slice(BOOK_PREFIX.length)); return; }
-  if (id === 'murat') meeting(ctx);
+  if (id === 'tolga') meeting(ctx);
 }
 
 // ---------- decisions ----------
@@ -78,7 +78,7 @@ async function lockFlow(ctx, alive, { key, lock, label, letter, options, prompt 
     ...options.map((o) => ({ id: o.id, label: o.title })),
     { id: DOSSIER, label: 'Let me check my notes first', meta: 'Dossier' },
   ];
-  const pick = await talk({ speaker: 'murat', lines: prompt, choices });
+  const pick = await talk({ speaker: 'tolga', lines: prompt, choices });
   if (!alive() || pick === null) return false;
   if (pick === DOSSIER) { ctx.dossier.open(); return false; }
   setPlan(ctx, { [key]: pick }, lock);
@@ -116,7 +116,7 @@ async function scopeDecision(ctx, alive) {
 async function typeDecision(ctx, alive) {
   const ok = await lockFlow(ctx, alive, {
     key: 'type', lock: 'typeLocked', label: 'Assessment type', letter: 2, options: TYPE_OPTIONS,
-    prompt: ['We need a certificate we can show customers.', 'One customer’s supplier questionnaire asks if our test process was assessed against a maturity model.'],
+    prompt: ['We need a certificate we can show the universities.', 'Some university tenders already ask if our test process was assessed against a maturity model.'],
   });
   if (!ok || !alive()) return false;
   const plan = ctx.store.get().plan;
@@ -130,7 +130,7 @@ async function typeDecision(ctx, alive) {
 }
 
 async function interviewPrompt(ctx, alive) {
-  const r = await talk({ speaker: 'murat', lines: [
+  const r = await talk({ speaker: 'tolga', lines: [
     'Sprint 38 is busy. I can release two people for a 30-minute interview this week.',
     'Pick them on the board. You already had this meeting with me.',
   ] });
@@ -141,7 +141,7 @@ async function interviewPrompt(ctx, alive) {
 // ---------- the opening meeting ----------
 
 async function opening(ctx, alive) {
-  const pairs = OPENING_MEETING.body.filter((b) => b.qa).flatMap((b) => [['assessor', b.qa[0]], ['murat', b.qa[1]]]);
+  const pairs = OPENING_MEETING.body.filter((b) => b.qa).flatMap((b) => [['assessor', b.qa[0]], ['tolga', b.qa[1]]]);
   const ok = await converse(pairs, alive);
   if (!ok) return false;
   st.met = true;
@@ -158,13 +158,13 @@ async function meeting(ctx) {
   const my = st.token;
   const alive = () => my === st.token;
   try {
-    await ctx.world.walkTo(MURAT);
+    await ctx.world.walkTo(TOLGA);
     if (!alive()) return;
-    ctx.world.setPerson('murat', { state: 'talking', facing: 'assessor' });
+    ctx.world.setPerson('tolga', { state: 'talking', facing: 'assessor' });
     await runDecisions(ctx, alive);
   } finally {
     st.busy = false;
-    if (alive()) ctx.world.setPerson('murat', { state: 'typing' });
+    if (alive()) ctx.world.setPerson('tolga', { state: 'typing' });
   }
 }
 
@@ -174,7 +174,7 @@ async function runDecisions(ctx, alive) {
   if (!plan().scopeLocked && !(await scopeDecision(ctx, alive))) return;
   if (!plan().typeLocked && !(await typeDecision(ctx, alive))) return;
   if (!plan().interviewsLocked) { await interviewPrompt(ctx, alive); return; }
-  ctx.world.say('murat', 'Good. See you tomorrow on site.');
+  ctx.world.say('tolga', 'Good. See you tomorrow on site.');
 }
 
 // ---------- booking ----------
@@ -186,7 +186,7 @@ function openBoard(ctx) {
     onConfirm: () => confirmBookings(ctx),
     onDossier: () => ctx.dossier.open(),
   });
-  // Focus leaves the Murat marker first, or the world would pan back to it.
+  // Focus leaves the Tolga marker first, or the world would pan back to it.
   document.activeElement?.blur?.();
   st.board.render(ctx.store.get().plan);
   stage(ctx, ctx.store.get());
@@ -224,8 +224,8 @@ async function confirmBookings(ctx) {
     why: EXPERT_WHY.interviews,
   });
   if (my !== st.token) return;
-  ctx.world.setView(MURAT);
-  await talk({ speaker: 'narrator', name: 'Plan agreed', lines: ['Your plan is locked. Tomorrow you spend one day on site at Rotaşa.', 'Press Continue when you are ready.'] });
+  ctx.world.setView(TOLGA);
+  await talk({ speaker: 'narrator', name: 'Plan agreed', lines: ['Your plan is locked. Tomorrow you spend one day on site at Kampüsya.', 'Press Continue when you are ready.'] });
 }
 
 // ---------- chapter interface ----------
@@ -236,14 +236,14 @@ export function enter(ctx) {
   const state = ctx.store.get();
   ctx.world.setMood('evening');
   ctx.world.setMode('explore');
-  ctx.world.setView(MURAT);
+  ctx.world.setView(TOLGA);
   stage(ctx, state);
   if (!ctx.world.isAvailable()) { ctx.mentor(1); return; }
   const plan = state.plan;
   const booking = plan.scopeLocked && plan.typeLocked && !plan.interviewsLocked;
-  // The assessor walks in to Murat while Selin talks (the camera follows, then settles on the office).
+  // The assessor walks in to Tolga while Selin talks (the camera follows, then settles on the office).
   if (!booking && !allLocked(plan)) {
-    ctx.world.walkTo(MURAT).then(() => { if (my === st.token && !st.board) ctx.world.setView(MURAT); });
+    ctx.world.walkTo(TOLGA).then(() => { if (my === st.token && !st.board) ctx.world.setView(TOLGA); });
   }
   ctx.mentor(1).then(() => {
     if (my === st.token && booking) openBoard(ctx);

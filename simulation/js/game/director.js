@@ -24,6 +24,8 @@ import { createChrome } from './director-chrome.js';
 import { loadChapter, cardFor, objectiveOf } from './chapters/index.js';
 import { chapterSummary } from '../logic/summary.js';
 import { SCREENS } from './screens.js';
+import { showCheck, showCheckResults } from './learning.js';
+import { needsPreCheck, recordCheck, skipPreCheck } from '../logic/learning.js';
 
 const FONT_TIMEOUT_MS = 3000;
 
@@ -38,8 +40,37 @@ export function createDirector() {
   const store = createStore(hot ?? loadSaved() ?? createInitialState());
   window.claude?.hot?.snapshot?.(() => ({ state: store.get() }));
 
-  const st = { active: null, syncing: false, inTitle: true, worldMode: 'explore', prev: store.get(), closeTitle: null };
-  const go = (step) => store.update((s) => goToStep(s, step));
+  const st = { active: null, syncing: false, inTitle: true, worldMode: 'explore', prev: store.get(), closeTitle: null, checkOpen: false };
+  const moveTo = (step) => store.update((s) => goToStep(s, step));
+
+  // Leaving the prologue offers the first check once; skipping it is fine.
+  function go(step) {
+    if (step !== 1 || !needsPreCheck(store.get())) { moveTo(step); return; }
+    if (st.checkOpen) return;
+    st.checkOpen = true;
+    const finish = (update) => {
+      st.checkOpen = false;
+      store.update(update);
+      moveTo(1);
+    };
+    showCheck({
+      phase: 'pre',
+      onSubmit: (answers) => finish((s) => recordCheck(s, 'pre', answers)),
+      onSkip: () => finish(skipPreCheck),
+      onCancel: () => { st.checkOpen = false; },
+    });
+  }
+
+  function takeLastCheck() {
+    showCheck({
+      phase: 'post',
+      onSubmit: (answers) => {
+        store.update((s) => recordCheck(s, 'post', answers));
+        // The take button is gone after the re-render, so focus has a new home.
+        showCheckResults(store.get().learning, () => document.getElementById('review-check')?.focus({ preventScroll: true }));
+      },
+    });
+  }
 
   // ---------- world, with the dossier owning the mode while it is open ----------
   const worldProxy = Object.freeze({
@@ -55,6 +86,9 @@ export function createDirector() {
     go,
     openDoc,
     reset: () => newGame(),
+    takeCheck: takeLastCheck,
+    toast,
+    reviewCheck: () => showCheckResults(store.get().learning),
   };
 
   const dossier = createDossier({

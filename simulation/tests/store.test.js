@@ -33,7 +33,7 @@ describe('createInitialState', () => {
   it('rejects writes in strict mode', () => {
     const s = createInitialState();
     assert.throws(() => { s.step = 3; }, TypeError);
-    assert.throws(() => { s.plan.interviews.push('deniz'); }, TypeError);
+    assert.throws(() => { s.plan.interviews.push('gamze'); }, TypeError);
   });
 });
 

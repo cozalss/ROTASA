@@ -368,3 +368,74 @@ html[data-motion="reduce"] body.is-game .app-shell { transition: none; }
   #game-ui:has(.g-dialogue-layer) .g-toasts,
   #game-ui:has(.gd-board) .g-toasts { bottom: auto; top: 146px; }
 }
+
+/* ================= shared bottom edge =================
+   The Continue button publishes its height as --gd-cta-h (js/game/cues.js).
+   Where the evidence list or the notices would sit under it, they move up. */
+@media (max-width: 1100px) {
+  #game-ui:has(> .gd-cta) .gd-list {
+    bottom: calc(max(24px, env(safe-area-inset-bottom, 0px)) + var(--gd-cta-h, 92px) + 12px);
+    max-height: calc(100dvh - 200px - var(--gd-cta-h, 92px));
+  }
+}
+@media (max-width: 760px) {
+  #game-ui:has(> .gd-cta) .gd-list {
+    bottom: calc(max(16px, env(safe-area-inset-bottom, 0px)) + var(--gd-cta-h, 92px) + 10px);
+    max-height: min(52dvh, calc(100dvh - 170px - var(--gd-cta-h, 92px)));
+  }
+  #game-ui:has(> .gd-cta):not(:has(.g-dialogue-layer, .gd-board)) .g-toasts {
+    bottom: calc(max(16px, env(safe-area-inset-bottom, 0px)) + var(--gd-cta-h, 92px) + 10px);
+  }
+}
+
+/* Chapter 7: the stories bar steps aside for the dossier, and notices sit above it. */
+body.is-game.dossier-open .af-bar { display: none; }
+#game-ui:has(> .af-bar):not(:has(.g-dialogue-layer)) .g-toasts { bottom: calc(max(18px, env(safe-area-inset-bottom, 0px)) + 66px); }
+
+/* ================= compact dossier header on phones =================
+   One tools row, a smaller title, a two-line objective and a dot route that
+   fits the width. Scrolling down condenses it to the title and the buttons
+   (js/game/dossier.js sets .is-condensed). */
+.stop-dot-num { display: none; }
+@media (max-width: 760px) {
+  body.is-game .app-shell { scroll-padding-top: 76px; }
+  .gd-dossier-head { padding-top: max(10px, env(safe-area-inset-top, 0px)); }
+  .gd-dossier-top { gap: 6px 10px; }
+  .gd-dossier-tools { order: -1; gap: 6px; }
+  .gd-dossier-tools .gd-btn { min-height: 40px; padding: 0 12px; font-size: 0.8125rem; }
+  /* The Collect screen shows the time budget right below, so the header drops its clock. */
+  .gd-dossier-tools .clock { display: none; }
+  .gd-dossier-tools .gd-btn { white-space: nowrap; }
+  .gd-dossier-kicker { display: none; }
+  .gd-dossier-title { margin: 0 0 2px; font-size: 1.375rem; line-height: 1; }
+  .gd-dossier-obj {
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    line-height: 1.35;
+  }
+  .gd-dossier-route { padding: 0 0 8px; margin-top: 2px; }
+  .gd-dossier-route .route-wrap { padding-top: 14px; overflow: visible; -webkit-mask-image: none; mask-image: none; }
+  .gd-dossier-route .route { min-width: 0; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .gd-dossier-route .route::before, .gd-dossier-route .route::after { top: 11px; }
+  .gd-dossier-route .stop-btn { padding: 2px; min-width: 32px; min-height: 28px; justify-content: center; }
+  .gd-dossier-route .stop-dot { width: 24px; height: 24px; display: grid; place-items: center; }
+  .gd-dossier-route .stop-dot-num { display: block; font: 700 0.6875rem/1 var(--font-mono); color: #8fa3b8; }
+  .gd-dossier-route .stop-done .stop-dot-num { color: #1a0d03; }
+  .gd-dossier-route .stop-current .stop-dot-num { color: var(--player); }
+  .gd-dossier-route .stop-num, .gd-dossier-route .stop-name {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+  }
+  .gd-dossier-route .bus-lane { top: -10px; }
+  .gd-dossier-route .route-bus svg { width: 24px; height: 13px; }
+}
+@media (max-width: 760px), (max-height: 640px) {
+  .gd-dossier-head.is-condensed .gd-dossier-top { flex-wrap: nowrap; align-items: center; padding-bottom: 8px; }
+  .gd-dossier-head.is-condensed .gd-dossier-tools { order: 0; width: auto; }
+  .gd-dossier-head.is-condensed .gd-dossier-id { flex: 1 1 auto; }
+  .gd-dossier-head.is-condensed .gd-dossier-kicker,
+  .gd-dossier-head.is-condensed .gd-dossier-obj,
+  .gd-dossier-head.is-condensed .gd-dossier-route,
+  .gd-dossier-head.is-condensed .clock { display: none; }
+  .gd-dossier-head.is-condensed .gd-dossier-title {
+    margin: 0; font-size: 1.25rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+}

@@ -1,7 +1,7 @@
 // Game audio: WebAudio synthesis only, no files. Off until the player turns it
 // on; the choice is remembered. Every call is safe when WebAudio is missing.
 
-const STORE_KEY = 'rotasa-sound-v1';
+const STORE_KEY = 'kampusya-sound-v1';
 const MASTER_VOLUME = 0.22;
 const TICK_MIN_GAP_MS = 2200;
 const TICK_MAX_GAP_MS = 7000;

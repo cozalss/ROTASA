@@ -1,6 +1,6 @@
 /* Screens A: Step 0 Briefing and Step 1 Plan.
-   The briefing opens on the night shift: a dark route map with the 4.1
-   overnight window as the hero. Plan decisions read as dispatch tickets on a
+   The briefing opens in registration week: a dark map of 18 campuses with
+   the overflowing 3.4 seat gauge as the hero. Plan decisions read as dispatch tickets on a
    route: a lettered stop per decision that fills orange once it is locked. */
 
 /* ================================================================ intro == */
@@ -73,7 +73,7 @@
 .intro-hero .btn-primary:hover:not(:disabled) { background: #ff9d5c; }
 .intro-role { font-size: var(--step-1); line-height: 1.45; color: var(--hero-ink-soft); max-width: 50ch; }
 
-/* the 22:00 → 02:00 window, broken at midnight */
+/* the seat gauge: 400 / 400, then the overflow to 640 (see .intro-seats below) */
 .intro-window { max-width: 420px; display: flex; flex-direction: column; gap: 6px; }
 .intro-window-bar { display: grid; grid-template-columns: minmax(0, 1fr) 12px minmax(0, 1fr); height: 8px; align-items: stretch; }
 .intro-window .seg-ok { background: var(--player); border-radius: 999px 0 0 999px; }
@@ -99,9 +99,27 @@
   60% { opacity: 0.55; }
 }
 .intro-window-labels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); font: 600 0.75rem/1 var(--font-mono); color: var(--hero-ink-soft); }
-.intro-window-labels .is-midnight { text-align: center; color: var(--night-ink); }
 .intro-window-labels .is-broken { text-align: right; color: var(--hero-alert); }
 .intro-window-caption { font: 400 0.75rem/1.4 var(--font-mono); color: var(--hero-ink-soft); }
+
+/* Seat gauge: the bar is 640 students wide; the quota line sits at 400 (5 : 3). */
+.intro-seats .intro-window-bar { grid-template-columns: 5fr 3px 3fr; height: 10px; }
+.intro-seats .seg-ok {
+  border-radius: 999px 0 0 999px;
+  transform-origin: left center;
+  animation: intro-seats-fill 900ms var(--ease) 400ms both;
+}
+.intro-seats .seg-gap { background: var(--night-ink); border-radius: 1px; }
+.intro-seats .seg-gap::after { top: -5px; bottom: -5px; width: 3px; }
+.intro-seats .seg-broken {
+  transform-origin: left center;
+  animation: intro-seats-over 1600ms cubic-bezier(0.3, 0.7, 0.2, 1) 1400ms both, intro-flicker 2.6s linear 3000ms infinite;
+}
+@keyframes intro-seats-fill { from { transform: scaleX(0); } }
+@keyframes intro-seats-over { from { transform: scaleX(0); opacity: 1; } }
+.intro-seats .intro-window-labels { grid-template-columns: 5fr 3fr; gap: 3px; }
+.intro-seats .is-full { text-align: right; color: var(--player); }
+.intro-seats .is-broken { text-align: right; font-weight: 800; }
 
 /* hero buttons sit on the night background in both themes */
 .intro-actions { margin-top: 4px; }
@@ -389,7 +407,7 @@
 .plan-matrix-axes { font: 600 0.6875rem/1 var(--font-mono); letter-spacing: 0.04em; }
 
 @media (prefers-reduced-motion: reduce) {
-  .intro-window .seg-broken, .intro-hero-copy > * { animation: none; }
+  .intro-window .seg-broken, .intro-hero-copy > *, .intro-seats .seg-ok, .intro-seats .seg-broken { animation: none; }
 }
 
 /* narrow screens: the scene sits on top, the copy below it */

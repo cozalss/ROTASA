@@ -1,10 +1,12 @@
-// Step 0 · Briefing. An editorial landing: the 4.1 overnight window as the
-// hero, then the case brief, the seven steps and a one-minute TMMi primer.
+// Step 0 · Briefing. An editorial landing: the 18-campus network and the
+// overflowing seat gauge of release 3.4 as the hero, then the case brief, the
+// seven steps and a one-minute TMMi primer.
 import { h, conceptBox, designerNote, button, chip } from '../dom.js';
 import { STEP_TITLES } from '../components.js';
-import { mountRouteScene } from '../../fx/scene3d.js';
+import { mountCampusScene } from '../../fx/scene3d.js';
 import { PROCESS_AREAS, RATINGS, ALL_GOALS } from '../../data/tmmi.js';
 import { BUDGET } from '../../data/decisions.js';
+import { UNITS } from '../../data/learning.js';
 
 // The 3D scene survives re-renders of this screen: the same host node is moved
 // into each new tree. It is disposed when the host leaves the document.
@@ -18,39 +20,39 @@ function sceneHost() {
   requestAnimationFrame(() => {
     if (scene !== entry) return;
     if (!host.isConnected) { scene = null; return; }
-    entry.cleanup = mountRouteScene(host, { onDispose: () => { if (scene === entry) scene = null; } });
+    entry.cleanup = mountCampusScene(host, { onDispose: () => { if (scene === entry) scene = null; } });
   });
   return host;
 }
 
 const COMPANY = [
-  ['85', 'employees'],
-  ['140', 'business customers on RotaPlan'],
-  ['~12,000', 'deliveries planned a day'],
+  ['18', 'universities on Kampüsya'],
+  ['~240,000', 'students using the app'],
   ['3', 'development teams'],
+  ['3', 'services: registration, meals, card balance'],
 ];
 
 const INCIDENT = [
-  ['41 h', 'in production before the fix'],
-  ['~1,900', 'deliveries affected'],
-  ['1', 'contract penalty applied'],
+  ['31 h', 'in production before the fix'],
+  ['1,900', 'students in sections that were already full'],
+  ['1', 'unit test added after the fix'],
   ['0', 'written post-incident reviews'],
 ];
 
 const TIMELINE = [
-  ['End of Sprint 36', 'RotaPlan 4.1 is released.'],
-  ['Two days later', 'Three large customers report overnight deliveries scheduled outside their customers’ windows. For windows that cross midnight, such as 22:00–02:00, the routing engine did not move the end time to the next day.'],
-  ['Patch 4.1.1', 'The fix ships. The issue is discussed in a Slack channel and closed. Nobody writes a post-incident review.'],
+  ['End of Sprint 36', 'Kampüsya 3.4 is released, just before fall registration week.'],
+  ['Registration week', 'When two students took the last seat of a section at the same moment, both were registered. 1,900 students ended up in sections that were already full. The last-seat case was known at design time and never became a test condition.'],
+  ['Patch 3.4.1', 'After 31 hours in production the fix ships: a developer adds a lock and one unit test, with no record in the test tool. The issue is discussed in a Slack channel and closed. Nobody writes a post-incident review.'],
 ];
 
 const STEP_LINES = [
   'Set the scope, agree what kind of assessment this is, and book two interviews.',
   'Request documents and hold interviews in a limited time on site.',
   `Rate each of the ${ALL_GOALS.length} Level 2 goals N, P, L or F, and justify two ratings in writing.`,
-  'Decide what you can honestly say about Rotaşa’s maturity level.',
+  'Decide what you can honestly say about Kampüsya’s maturity level.',
   'Present your findings to the CTO and answer his objections.',
   `Choose improvement actions within ${BUDGET.hours} person-hours and TRY ${BUDGET.money.toLocaleString('en-US')}.`,
-  'See Rotaşa six months later, and compare your path with the expert’s.',
+  'See Kampüsya six months later, and compare your path with the expert’s.',
 ];
 
 const LEVELS = ['Initial', 'Managed', 'Defined', 'Measured', 'Optimization'];
@@ -102,25 +104,26 @@ function hero(state, ctx) {
   return h('section', { class: 'intro-hero', 'aria-labelledby': 'intro-title' },
     sceneHost(),
     h('div', { class: 'intro-hero-copy' },
-      h('p', { class: 'eyebrow intro-kicker' }, 'Briefing · Sprint 38 · RotaPlan 4.2 in test'),
-      h('h1', { id: 'intro-title', class: 'intro-title' }, 'Rotaşa Assessment ', h('span', { class: 'intro-title-accent' }, 'Desk')),
+      h('p', { class: 'eyebrow intro-kicker' }, 'Briefing · Sprint 38 · Kampüsya 3.5 in test'),
+      h('h1', { id: 'intro-title', class: 'intro-title' }, 'Kampüsya Assessment ', h('span', { class: 'intro-title-accent' }, 'Desk')),
       h('p', { class: 'intro-role' },
-        'You are the external assessor. Rotaşa’s CTO wants TMMi Level 2 in 12 months. Find out where the test process really stands, and what to fix first.'),
-      windowStrip(),
+        'Tolga Erdem, the CTO, wants TMMi Level 2 within 12 months. He has called you in as the external assessor. Your job: find out where testing really stands, then plan what to fix first.'),
+      seatGauge(),
       actions(state, ctx, { onDark: true })));
 }
 
-function windowStrip() {
-  return h('div', { class: 'intro-window', role: 'img', 'aria-label': 'A delivery window from 22:00 to 02:00. Release 4.1 did not move the 02:00 end time to the next day, so the part after midnight broke.' },
+// The seat gauge: a 400-seat section fills, then overflows to 640 enrolled.
+// The bar's full width is 640 students, so the quota line sits at 400 / 640.
+function seatGauge() {
+  return h('div', { class: 'intro-window intro-seats', role: 'img', 'aria-label': 'A course section with 400 seats shows 400 / 400, then overflows to 640 enrolled. Release 3.4 let two students take the last seat at the same moment.' },
     h('div', { class: 'intro-window-bar' },
       h('span', { class: 'seg seg-ok' }),
       h('span', { class: 'seg-gap' }),
       h('span', { class: 'seg seg-broken' })),
     h('div', { class: 'intro-window-labels' },
-      h('span', {}, '22:00'),
-      h('span', { class: 'is-midnight' }, '00:00'),
-      h('span', { class: 'is-broken' }, '02:00')),
-    h('p', { class: 'intro-window-caption' }, 'Release 4.1 · the end time never moved to the next day.'));
+      h('span', { class: 'is-full tabular' }, '400 / 400'),
+      h('span', { class: 'is-broken tabular' }, '640 enrolled')),
+    h('p', { class: 'intro-window-caption' }, 'Release 3.4 · the last seat was never tested twice.'));
 }
 
 function stats(items, tone) {
@@ -133,16 +136,16 @@ function stats(items, tone) {
 function companySection() {
   return h('section', { class: 'intro-section', 'aria-labelledby': 'intro-company' },
     h('p', { class: 'eyebrow' }, 'The company'),
-    h('h2', { id: 'intro-company', class: 'section-title' }, 'Rotaşa Technology'),
+    h('h2', { id: 'intro-company', class: 'section-title' }, 'Kampüsya Teknoloji A.Ş.'),
     h('p', { class: 'intro-prose' },
-      'Rotaşa sells RotaPlan, route planning and delivery tracking software for logistics firms. The routing engine assigns orders to vehicles and calculates routes within each customer’s delivery time windows.'),
+      'Kampüsya runs course registration and cafeteria booking for 240,000 students at 18 universities. Its mobile and web app handles course registration, cafeteria meal booking with QR meal tickets, and the campus-card balance. The registration engine fills each section up to its quota and manages the waitlist.'),
     stats(COMPANY, 'neutral'));
 }
 
 function incidentSection() {
   return h('section', { class: 'intro-section', 'aria-labelledby': 'intro-incident' },
     h('p', { class: 'eyebrow' }, 'The incident'),
-    h('h2', { id: 'intro-incident', class: 'section-title' }, 'What went wrong in 4.1'),
+    h('h2', { id: 'intro-incident', class: 'section-title' }, 'What went wrong in 3.4'),
     stats(INCIDENT, 'alert'),
     h('ol', { class: 'intro-timeline' },
       TIMELINE.map(([when, what]) => h('li', {},
@@ -153,17 +156,17 @@ function incidentSection() {
 function assignmentSection() {
   return h('section', { class: 'intro-section intro-assignment', 'aria-labelledby': 'intro-job' },
     h('div', { class: 'intro-goal' },
-      h('p', { class: 'eyebrow' }, 'The CTO’s goal · Murat Kaya'),
+      h('p', { class: 'eyebrow' }, 'The CTO’s goal · Tolga Erdem'),
       h('p', { class: 'intro-goal-quote' }, '“TMMi Level 2 within 12 months.”'),
       h('p', { class: 'muted' },
-        'After the incident the general manager asked him to “make the test process safe”. He also remembers that one customer’s supplier questionnaire asks whether the test process has been assessed against a maturity model.')),
+        'After the incident the general manager asked him to “make the test process safe”. The universities renew their contracts every year, and some tenders now ask for a recognised test-process level.')),
     h('div', { class: 'intro-job' },
       h('p', { class: 'eyebrow' }, 'Your assignment'),
       h('h2', { id: 'intro-job', class: 'section-title' }, 'Assess, then plan'),
       h('ul', { class: 'intro-job-list' },
-        h('li', {}, h('strong', {}, 'An informal assessment '), 'of Rotaşa’s test process against TMMi Level 2.'),
-        h('li', {}, h('strong', {}, 'A prioritized improvement plan '), 'that the CTO can fund and staff.'),
-        h('li', {}, 'The test process for RotaPlan 4.2 (Sprints 37–42) is running while you assess. 4.1 is your history.'))));
+        h('li', {}, h('strong', {}, 'Informal assessment: '), 'rate Kampüsya’s test process against TMMi Level 2.'),
+        h('li', {}, h('strong', {}, 'Improvement plan: '), 'prioritized actions the CTO can fund and staff.'),
+        h('li', {}, 'The test process for Kampüsya 3.5 (Sprints 37–42) is running while you assess. 3.4 is your history.'))));
 }
 
 function stepsSection() {
@@ -207,16 +210,11 @@ function tmmiPrimer() {
 }
 
 function requirementsNote() {
-  const note = designerNote('Requirements · Course brief, covered overall',
-    'Where each requirement of the project brief is met:');
+  const note = designerNote('Design · What this material teaches',
+    'A branching simulation that teaches TMMi Level 2 by having the player assess a company. It covers these units:');
   note.append(h('ul', { class: 'intro-req' },
-    h('li', {}, 'All seven steps in order, with a process map: the route bar at the top shows every step and where you are.'),
-    h('li', {}, 'At least 8 decisions: scope, assessment type, interviews (Step 1); evidence and the staging outage (Step 2); goal ratings (Step 3); maturity conclusion (Step 4); the CTO’s objections and the test data finding (Step 5); actions and the first action (Step 6).'),
-    h('li', {}, 'At least 3 change later steps: scope sets the Step 2 time and can make Step 4 Not Rated; booked interviews decide who appears in Step 2; collected evidence decides what Step 3 shows; Step 5–6 choices drive the Step 7 outcomes.'),
-    h('li', {}, 'Limited time: Step 2 runs against an on-site time window (the clock in the top bar).'),
-    h('li', {}, 'Written reasoning twice: Step 3 asks for written justifications for TMC G3 and TDE G1, then shows the expert’s answer.'),
-    h('li', {}, 'Final screen: Step 7 sets the player’s path next to the expert’s and explains each difference.'),
-    h('li', {}, 'Real decisions, not only multiple choice: evidence under a time budget, written reasoning and an action plan under an hours and money budget.')));
+    UNITS.map((u) => h('li', {}, h('b', {}, `${u.id} · ${u.title}. `), u.objective)),
+    h('li', {}, 'Learning is measured: the same twelve questions before and after play, two per process area.')));
   return note;
 }
 

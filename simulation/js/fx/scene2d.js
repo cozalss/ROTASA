@@ -1,20 +1,33 @@
-// Shared route-network layout for the briefing hero, plus the static 2D
-// canvas version used when Three.js or WebGL is not available.
+// Shared campus-network layout and seat gauge for the briefing hero, plus the
+// static 2D canvas version used when Three.js or WebGL is not available.
 // Colours here are drawn into a canvas, so they are literal on purpose.
+import { translate as t } from '../i18n/i18n.js';
 
-const STOP_COUNT = 30;
-const ROUTE_COUNT = 5;
+const CAMPUS_COUNT = 18;
+const INNER_RING = 7;
 const BLOCK_COUNT = 90;
 
-// The highlighted truck's lap runs 21:00 → 03:00. The delivery window is
-// 22:00 → 02:00; the part after midnight is where 4.1 failed.
-const LAP_START_H = 21;
-const LAP_SPAN_H = 6;
-export const BREAK_FROM = (24 - LAP_START_H) / LAP_SPAN_H;
-export const BREAK_TO = (26 - LAP_START_H) / LAP_SPAN_H;
+// The seat gauge: one section of 400 seats (the largest quota KAY-412 allows).
+// Release 3.4 let two students take the last seat at once, again and again,
+// until 640 were enrolled. Across all sections 1,900 students were over quota.
+export const CAPACITY = 400;
+export const OVERFLOW = 640;
+// One loop of the gauge, as fractions: fill to 400, hold "full", overflow, hold.
+export const FULL_AT = 0.3;
+export const OVER_FROM = 0.4;
+export const OVER_TO = 0.78;
+// Reduced motion and the 2D fallback show the end state.
+export const STILL_PROGRESS = 0.9;
 
-export function clockTime(progress) {
-  return LAP_START_H + progress * LAP_SPAN_H;
+const ease = (k) => 1 - Math.pow(1 - k, 3);
+const clamp01 = (k) => Math.max(0, Math.min(1, k));
+
+/** Students enrolled in the section at a point of the loop (0..1). */
+export function seatsAt(progress) {
+  if (progress < FULL_AT) return Math.round(CAPACITY * ease(progress / FULL_AT));
+  if (progress < OVER_FROM) return CAPACITY;
+  const k = clamp01((progress - OVER_FROM) / (OVER_TO - OVER_FROM));
+  return Math.round(CAPACITY + (OVERFLOW - CAPACITY) * ease(k));
 }
 
 function seeded(seed) {
@@ -25,44 +38,149 @@ function seeded(seed) {
   };
 }
 
-// Deterministic, so the 3D scene and the 2D fallback show the same city.
+// Deterministic, so the 3D scene and the 2D fallback show the same network:
+// 18 campuses in two rings around one Kampüsya server at the origin.
 export function buildNetwork() {
-  const rand = seeded(4101);
-  const stops = [];
-  for (let guard = 0; stops.length < STOP_COUNT && guard < 4000; guard++) {
-    const a = rand() * Math.PI * 2;
-    const r = 4 + Math.sqrt(rand()) * 13;
-    const p = { x: Math.cos(a) * r, z: Math.sin(a) * r * 0.8 };
-    if (stops.every((q) => Math.hypot(q.x - p.x, q.z - p.z) > 2.2)) stops.push(p);
-  }
-  const sectors = Array.from({ length: ROUTE_COUNT }, () => []);
-  stops.forEach((p) => {
-    const angle = (Math.atan2(p.z, p.x) + Math.PI * 2) % (Math.PI * 2);
-    const radius = Math.hypot(p.x, p.z);
-    sectors[Math.floor((angle / (Math.PI * 2)) * ROUTE_COUNT) % ROUTE_COUNT].push({ ...p, angle, radius });
+  const rand = seeded(3401);
+  const campuses = Array.from({ length: CAMPUS_COUNT }, (_, i) => {
+    const inner = i < INNER_RING;
+    const n = inner ? INNER_RING : CAMPUS_COUNT - INNER_RING;
+    const k = inner ? i : i - INNER_RING;
+    const angle = ((k + (inner ? 0.25 : 0)) / n) * Math.PI * 2 + (rand() - 0.5) * 0.28;
+    const radius = (inner ? 7.5 : 13.5) + (rand() - 0.5) * 2.2;
+    const x = Math.cos(angle) * radius;
+    const z = Math.sin(angle) * radius * 0.82;
+    const buildings = Array.from({ length: 3 + Math.floor(rand() * 3) }, (_, b) => {
+      const a = (b / 4) * Math.PI * 2 + rand();
+      const r = b === 0 ? 0 : 0.45 + rand() * 0.35;
+      return { dx: Math.cos(a) * r, dz: Math.sin(a) * r, w: 0.35 + rand() * 0.35, d: 0.3 + rand() * 0.3, h: b === 0 ? 0.9 + rand() * 0.5 : 0.25 + rand() * 0.45 };
+    });
+    return { x, z, angle, radius, buildings };
   });
-  const depot = { x: 0, z: 0 };
-  // Each route is a petal: out along one side of its sector, back along the other.
-  const routes = sectors.filter((s) => s.length >= 2).map((s) => {
-    const byAngle = [...s].sort((a, b) => a.angle - b.angle);
-    const half = Math.ceil(byAngle.length / 2);
-    const out = byAngle.slice(0, half).sort((a, b) => a.radius - b.radius);
-    const back = byAngle.slice(half).sort((a, b) => b.radius - a.radius);
-    return [depot, ...out, ...back, depot];
+  // The highlighted campus: an inner one on the open, front-right side of the view.
+  const hot = campuses.slice(0, INNER_RING).reduce((best, c, i, all) => (c.x - c.z * 0.4 > all[best].x - all[best].z * 0.4 ? i : best), 0);
+  // Faint campus-to-campus links: each campus to its nearest neighbour on the same ring.
+  const ties = campuses.map((c, i) => {
+    let best = -1;
+    let dist = Infinity;
+    campuses.forEach((o, j) => {
+      const d = Math.hypot(o.x - c.x, o.z - c.z);
+      if (j !== i && d < dist && (i < INNER_RING) === (j < INNER_RING)) { dist = d; best = j; }
+    });
+    return [i, best];
   });
-  const hot = routes.reduce((best, r, i) => (r.length > routes[best].length ? i : best), 0);
   const blocks = Array.from({ length: BLOCK_COUNT }, () => {
     const a = rand() * Math.PI * 2;
-    const r = 20 + rand() * 16;
+    const r = 21 + rand() * 15;
     return { x: Math.cos(a) * r, z: Math.sin(a) * r, w: 0.8 + rand() * 1.6, d: 0.8 + rand() * 1.6, h: 0.3 + rand() * rand() * 3 };
   });
-  return { stops, routes, hot, blocks };
+  return { campuses, hot, ties, blocks };
+}
+
+// ------------------------------------------------------------ seat gauge ---
+export const GAUGE_INK = {
+  panel: 'rgba(6,13,23,0.82)', edge: 'rgba(143,214,207,0.22)', track: '#14283d', soft: '#8fa3b8',
+  text: '#e6edf5', fill: '#3cc4b8', full: '#ff8a3d', alert: '#ff5a4f',
+};
+const MONO = '"JetBrains Mono", Consolas, monospace';
+const DISPLAY = '"Big Shoulders Display", "Arial Narrow", "Roboto Condensed", sans-serif';
+
+function roundRect(g, x, y, w, h, r) {
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+
+/**
+ * Draws the seat gauge into a w × h box: the 400-seat section as an outlined
+ * track, then the red overflow running past its end to 640.
+ */
+export function drawGauge(g, x, y, w, h, enrolled, { flicker = 1 } = {}) {
+  const I = GAUGE_INK;
+  const over = enrolled > CAPACITY;
+  const full = enrolled >= CAPACITY;
+  const pad = h * 0.13;
+  g.save();
+  roundRect(g, x, y, w, h, h * 0.08);
+  g.fillStyle = I.panel;
+  g.fill();
+  g.strokeStyle = over ? 'rgba(255,90,79,0.45)' : I.edge;
+  g.lineWidth = Math.max(1, h * 0.012);
+  g.stroke();
+
+  const fs = (k) => Math.max(9, Math.round(h * k));
+  const tag = over ? `+${(enrolled - CAPACITY).toLocaleString('en-US')} over quota` : full ? 'FULL' : `${CAPACITY - enrolled} seats left`;
+  const section = t('Section CENG 101 · 03');
+  // The top row holds the section on the left and the status on the right; shrink both if they would touch.
+  let top = fs(0.1);
+  g.font = `700 ${top}px ${MONO}`;
+  const room = w - pad * 2 - h * 0.08;
+  const need = g.measureText(section).width + g.measureText(t(tag)).width;
+  if (need > room) top = Math.max(7, Math.floor((top * room) / need));
+  g.textBaseline = 'alphabetic';
+  g.textAlign = 'left';
+  g.font = `600 ${top}px ${MONO}`;
+  g.fillStyle = I.soft;
+  g.fillText(section, x + pad, y + pad + h * 0.09);
+  const count = over ? `${enrolled.toLocaleString('en-US')} enrolled` : `${enrolled} / ${CAPACITY}`;
+  g.font = `800 ${fs(0.27)}px ${DISPLAY}`;
+  g.fillStyle = over ? I.alert : full ? I.full : I.text;
+  if (over) { g.shadowColor = 'rgba(255,90,79,0.6)'; g.shadowBlur = h * 0.12; }
+  g.fillText(t(count), x + pad, y + pad + h * 0.38);
+  g.shadowBlur = 0;
+  g.textAlign = 'right';
+  g.font = `700 ${top}px ${MONO}`;
+  g.fillStyle = full ? (over ? I.alert : I.full) : I.soft;
+  g.fillText(t(tag), x + w - pad, y + pad + h * 0.09);
+
+  // Bar: the full width is 640 students; the outlined part is the 400 seats.
+  const bx = x + pad;
+  const bw = w - pad * 2;
+  const by = y + h * 0.62;
+  const bh = h * 0.15;
+  const cap = bw * (CAPACITY / OVERFLOW);
+  g.fillStyle = I.track;
+  g.fillRect(bx, by, cap, bh);
+  const inside = Math.min(enrolled, CAPACITY) / OVERFLOW;
+  g.fillStyle = full ? I.full : I.fill;
+  g.fillRect(bx, by, bw * inside, bh);
+  if (over) {
+    const ow = bw * ((enrolled - CAPACITY) / OVERFLOW);
+    g.globalAlpha = 0.35 + 0.65 * flicker;
+    g.fillStyle = I.alert;
+    const stripe = Math.max(4, bh * 0.7);
+    for (let sx = 0; sx < ow; sx += stripe * 1.6) g.fillRect(bx + cap + sx, by, Math.min(stripe, ow - sx), bh);
+    g.globalAlpha = 1;
+    g.fillStyle = 'rgba(255,90,79,0.35)';
+    g.fillRect(bx + cap, by + bh * 0.42, ow, bh * 0.16);
+  }
+  g.strokeStyle = I.text;
+  g.lineWidth = Math.max(1, h * 0.012);
+  g.strokeRect(bx, by, cap, bh);
+  // The quota line.
+  g.fillStyle = I.text;
+  g.fillRect(bx + cap - 1, by - bh * 0.5, Math.max(2, h * 0.016), bh * 1.6);
+  g.font = `600 ${fs(0.1)}px ${MONO}`;
+  g.textAlign = 'left';
+  g.fillStyle = I.soft;
+  g.fillText('0', bx, by + bh + h * 0.12);
+  g.textAlign = 'center';
+  g.fillStyle = I.text;
+  g.fillText(t(`${CAPACITY} seats`), bx + cap, by + bh + h * 0.12);
+  g.textAlign = 'right';
+  g.fillStyle = over ? I.alert : I.soft;
+  g.fillText(OVERFLOW.toLocaleString('en-US'), bx + bw, by + bh + h * 0.12);
+  g.restore();
 }
 
 // ------------------------------------------------------------ 2D canvas ---
 const INK = {
-  bg: '#060d17', grid: '#10243a', route: 'rgba(43,125,134,0.75)', stop: '143,214,207',
-  depot: '#3cc4b8', hot: '#ff8a3d', alert: '#ff5a4f', dial: '#2b4a66', text: '#e6edf5',
+  bg: '#060d17', grid: '#10243a', link: 'rgba(43,125,134,0.7)', tie: 'rgba(43,125,134,0.28)', campus: '143,214,207',
+  hub: '#3cc4b8', hot: '#ff8a3d', alert: '#ff5a4f', building: '#1d3a57',
 };
 
 export function mountFlatScene(container) {
@@ -90,18 +208,6 @@ export function mountFlatScene(container) {
   };
 }
 
-function smoothPath(g, pts) {
-  g.beginPath();
-  g.moveTo(pts[0][0], pts[0][1]);
-  for (let i = 1; i < pts.length - 1; i++) {
-    const mx = (pts[i][0] + pts[i + 1][0]) / 2;
-    const my = (pts[i][1] + pts[i + 1][1]) / 2;
-    g.quadraticCurveTo(pts[i][0], pts[i][1], mx, my);
-  }
-  const end = pts[pts.length - 1];
-  g.lineTo(end[0], end[1]);
-}
-
 function glowDot(g, x, y, r, rgb) {
   const grad = g.createRadialGradient(x, y, 0, x, y, r);
   grad.addColorStop(0, `rgba(${rgb},1)`);
@@ -109,6 +215,16 @@ function glowDot(g, x, y, r, rgb) {
   grad.addColorStop(1, `rgba(${rgb},0)`);
   g.fillStyle = grad;
   g.fillRect(x - r, y - r, r * 2, r * 2);
+}
+
+// A link from the server to a campus, bowed slightly like the 3D arcs.
+function link(g, a, b) {
+  const mx = (a[0] + b[0]) / 2;
+  const my = (a[1] + b[1]) / 2 - Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.18;
+  g.beginPath();
+  g.moveTo(a[0], a[1]);
+  g.quadraticCurveTo(mx, my, b[0], b[1]);
+  g.stroke();
 }
 
 function drawFlat(g, w, h, net) {
@@ -121,89 +237,51 @@ function drawFlat(g, w, h, net) {
 
   const wide = w / h > 1.25;
   const cx = wide ? w * 0.66 : w * 0.5;
-  const cy = h * (wide ? 0.56 : 0.3);
-  const s = Math.min((wide ? w * 0.34 : w * 0.46) / 17, (h * 0.42) / (17 * 0.6));
+  const cy = h * (wide ? 0.58 : 0.3);
+  const s = Math.min((wide ? w * 0.32 : w * 0.44) / 15, (h * 0.4) / (15 * 0.6));
   const at = (p) => [cx + p.x * s, cy + p.z * s * 0.6];
+  const hub = at({ x: 0, z: 0 });
 
+  g.lineWidth = 1;
+  g.strokeStyle = INK.tie;
+  net.ties.forEach(([i, j]) => { const a = at(net.campuses[i]); const b = at(net.campuses[j]); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); });
   g.lineWidth = 1.5;
-  g.strokeStyle = INK.route;
-  net.routes.forEach((r, i) => { if (i !== net.hot) { smoothPath(g, r.map(at)); g.stroke(); } });
-
-  const hot = net.routes[net.hot].map(at);
+  g.strokeStyle = INK.link;
+  net.campuses.forEach((c, i) => { if (i !== net.hot) link(g, hub, at(c)); });
   g.lineWidth = 3;
   g.strokeStyle = INK.hot;
-  smoothPath(g, hot);
-  g.stroke();
-  const last = hot.length - 1;
-  const from = Math.round(last * BREAK_FROM);
-  const to = Math.max(from + 1, Math.round(last * BREAK_TO));
-  g.strokeStyle = INK.alert;
-  g.lineWidth = 4;
-  g.setLineDash([6, 5]);
-  smoothPath(g, hot.slice(from, to + 1));
-  g.stroke();
-  g.setLineDash([]);
+  const hotAt = at(net.campuses[net.hot]);
+  link(g, hub, hotAt);
 
-  net.stops.forEach((p) => { const [x, y] = at(p); glowDot(g, x, y, 7, INK.stop); });
-  const [dx, dy] = at({ x: 0, z: 0 });
-  g.fillStyle = INK.depot;
+  net.campuses.forEach((c, i) => {
+    const [x, y] = at(c);
+    g.fillStyle = INK.building;
+    c.buildings.forEach((b) => g.fillRect(x + b.dx * s - (b.w * s) / 2, y + b.dz * s * 0.6 - b.h * s, b.w * s, b.h * s));
+    glowDot(g, x, y, i === net.hot ? 10 : 7, i === net.hot ? '255,90,79' : INK.campus);
+  });
+
+  g.fillStyle = INK.hub;
   g.beginPath();
   for (let k = 0; k < 6; k++) {
     const a = (Math.PI / 3) * k;
-    g.lineTo(dx + Math.cos(a) * 9, dy + Math.sin(a) * 6);
+    g.lineTo(hub[0] + Math.cos(a) * 11, hub[1] + Math.sin(a) * 7);
   }
   g.closePath();
   g.fill();
+  glowDot(g, hub[0], hub[1], 22, '60,196,184');
 
-  const [mx, my] = hot[from];
   g.strokeStyle = INK.alert;
   g.lineWidth = 2;
   g.beginPath();
-  g.ellipse(mx, my, 11, 7, 0, 0, Math.PI * 2);
+  g.ellipse(hotAt[0], hotAt[1], 13, 8, 0, 0, Math.PI * 2);
   g.stroke();
-  glowDot(g, mx, my, 16, '255,90,79');
-  g.font = '600 11px "JetBrains Mono", Consolas, monospace';
+  g.font = '700 11px "JetBrains Mono", Consolas, monospace';
   g.textAlign = 'center';
   g.fillStyle = INK.alert;
-  g.fillText('00:00', mx, my - 14);
+  g.fillText(t('FULL'), hotAt[0], hotAt[1] - 16);
 
-  const r = Math.max(30, Math.min(72, Math.min(w, h) * 0.1));
-  if (wide) drawDial(g, cx + s * 13, Math.max(r + 26, cy - h * 0.3), r);
-  else drawDial(g, w - r - 34, r + 30, r);
-}
-
-// 24-hour dial, midnight at the top: 22→00 in orange, 00→02 broken in red.
-function drawDial(g, x, y, r) {
-  const ang = (hr) => -Math.PI / 2 + (hr / 24) * Math.PI * 2;
-  g.fillStyle = 'rgba(6,13,23,0.7)';
-  g.beginPath(); g.arc(x, y, r + 10, 0, Math.PI * 2); g.fill();
-  g.strokeStyle = INK.dial;
-  g.lineWidth = 1.5;
-  g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.stroke();
-  for (let hr = 0; hr < 24; hr++) {
-    const a = ang(hr);
-    const inner = hr % 6 === 0 ? r - 9 : r - 5;
-    g.beginPath();
-    g.moveTo(x + Math.cos(a) * inner, y + Math.sin(a) * inner);
-    g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
-    g.stroke();
-  }
-  g.lineWidth = 6;
-  g.strokeStyle = INK.hot;
-  g.beginPath(); g.arc(x, y, r + 5, ang(22), ang(23.85)); g.stroke();
-  g.strokeStyle = INK.alert;
-  g.setLineDash([4, 4]);
-  g.beginPath(); g.arc(x, y, r + 5, ang(24.15), ang(26)); g.stroke();
-  g.setLineDash([]);
-  const hand = ang(24.9);
-  g.lineWidth = 2;
-  g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(hand) * (r - 8), y + Math.sin(hand) * (r - 8)); g.stroke();
-  g.font = '600 10px "JetBrains Mono", Consolas, monospace';
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  [['22:00', 22, INK.hot], ['00:00', 24, INK.text], ['02:00', 26, INK.alert]].forEach(([label, hr, color]) => {
-    const a = ang(hr);
-    g.fillStyle = color;
-    g.fillText(label, x + Math.cos(a) * (r + 24), y + Math.sin(a) * (r + 18));
-  });
+  const gw = Math.min(wide ? w * 0.3 : w * 0.62, 360);
+  const gh = gw * 0.34;
+  if (wide) drawGauge(g, Math.min(w - gw - 24, cx + s * 4), Math.max(16, cy - h * 0.48), gw, gh, OVERFLOW);
+  else drawGauge(g, (w - gw) / 2, Math.max(12, cy - s * 15 * 0.6 - gh * 0.4), gw, gh, OVERFLOW);
 }

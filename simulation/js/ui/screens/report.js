@@ -101,11 +101,11 @@ function automationObjection(state, ctx) {
       lockHint: `Choose an answer and write at least ${MIN_REPLY} characters.`,
     }),
     locked ? automationAfter(state) : null,
-    designerNote(hasE ? 'Requirement · Evidence from Step 2 is usable here' : 'Requirement · Step 2 choice limits Step 5',
+    designerNote(hasE ? 'Design · Evidence from Step 2 is usable here' : 'Design · Step 2 choice limits Step 5',
       hasE
-        ? 'The player collected Document E, so the strongest answer is available: Rotaşa’s own numbers.'
+        ? 'The player collected Document E, so the strongest answer is available: Kampüsya’s own numbers.'
         : 'Document E was not collected, so the data-based answer is disabled. A gap in evidence collection removes the best argument later.'),
-    designerNote('Requirement · Written reasoning', 'The reply text is a required written justification. After locking it is shown next to the expert reply, with the expert’s key points it mentions.'),
+    designerNote('Design · Written reasoning', 'The reply text is a required written justification. After locking it is shown next to the expert reply, with the expert’s key points it mentions.'),
   ]);
 }
 
@@ -141,7 +141,7 @@ function testDataObjection(state, ctx) {
       h('div', { class: 'c-blank', role: 'note' },
         h('p', { class: 'c-blank-head' }, 'You did not learn how staging data is created'),
         h('p', {}, 'You collected neither the pipeline notes (F) nor the DevOps interview (H5). There is no test data finding to defend, so the CTO has nothing to object to.')),
-      designerNote('Requirement · Missing evidence has a later cost', 'No decision is offered here and report.kvkk stays empty. The consequence of the unseen unmasked production copy appears in Step 7.'),
+      designerNote('Design · Missing evidence has a later cost', 'No decision is offered here and report.kvkk stays empty. The consequence of the unseen unmasked production copy appears in Step 7.'),
     ]);
   }
   return objection(3, 3, 'Test data', status, [
@@ -165,9 +165,9 @@ export function render(state, ctx) {
     section('Before the meeting', 'Your findings, by process area',
       h('p', {}, 'Generated from your Step 3 ratings. For each process area: the goals that set its rating, and any strengths.'),
       findingsBrief(state)),
-    section('Findings meeting · CTO office', 'Murat Kaya reads your findings',
+    section('Findings meeting · CTO office', 'Tolga Erdem reads your findings',
       opener(state.plan.type),
-      designerNote('Requirement · An early decision changes a later step', 'The CTO’s opening line and the verdict under it depend on the assessment type agreed in Step 1. A promised certificate turns into a credibility problem here.')),
+      designerNote('Design · An early decision changes a later step', 'The CTO’s opening line and the verdict under it depend on the assessment type agreed in Step 1. A promised certificate turns into a credibility problem here.')),
     automationObjection(state, ctx),
     attributionObjection(state, ctx),
     testDataObjection(state, ctx),
@@ -181,7 +181,7 @@ export function render(state, ctx) {
   const rail = [
     conceptBox('Report for your audience',
       h('p', {}, 'Report in the audience’s language (W1 p.19). A CTO decides on money and risk.'),
-      h('p', {}, 'Report residual risk, not pass/fail counts (W2 p.26). “73% of the regression ran” means little; “last week’s routing-engine changes went out not fully tested” is a risk he can act on.'),
+      h('p', {}, 'Report residual risk, not pass/fail counts (W2 p.26). “73% of the regression ran” means little; “last week’s registration-engine changes went out not fully tested” is a risk he can act on.'),
       h('p', {}, 'Ratings stay in your working notes; the CTO receives strengths and weaknesses, not ratings (TAMAR §3.5.2.7).')),
     evidenceBag(state, ctx.openDoc),
   ];

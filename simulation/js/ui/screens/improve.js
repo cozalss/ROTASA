@@ -58,7 +58,7 @@ function afterLock(state) {
   return [
     h('p', { class: 'c-score' },
       h('b', { class: 'tabular' }, `${overlap} of ${EXPERT.actions.length}`),
-      ' of the expert’s actions are in your plan.'),
+      ' expert actions are in your plan.'),
     actionComparison(actions),
     h('div', { class: 'verdict good c-expert-why' }, h('strong', {}, 'Why the expert chose this set'), h('p', {}, EXPERT_WHY.actions)),
     h('h3', { class: 'c-subhead' }, 'First action'),
@@ -78,12 +78,12 @@ export function render(state, ctx) {
       coverageStrip(actions, state),
       actionPicker(state, ctx, locked),
       h('p', { class: 'muted c-hint' }, 'An action you cannot afford is greyed out. Remove another action to make room.'),
-      designerNote('Requirement · Decision under a constrained resource', 'Two budgets bind at once: hours and cash. The per-PR environments alone take 120 hours and 60% of the cash, so choosing them visibly squeezes the governance work. The coverage strip ties each action back to the player’s own Step 4 ratings.')),
+      designerNote('Design · Decision under a constrained resource', 'Two budgets bind at once: hours and cash. The per-PR environments alone take 120 hours and 60% of the cash, so choosing them visibly squeezes the governance work. The coverage strip ties each action back to the player’s own Step 4 ratings.')),
     section('Decision', 'Which action starts first, in Sprint 39?',
       h('p', {}, `Your plan: ${t.hours} h and TRY ${formatNumber(t.money)}. One action must start first; the others wait for it or run beside it.`),
       firstPicker(state, ctx, locked),
       locked ? afterLock(state) : lockRow(state, ctx),
-      designerNote('Requirement · Prioritization with expert comparison', 'After locking, every action shows whether the player, the expert, or both chose it, and the expert explains the set and the first step.')),
+      designerNote('Design · Prioritization with expert comparison', 'After locking, every action shows whether the player, the expert, or both chose it, and the expert explains the set and the first step.')),
     navRow({
       onBack: () => ctx.go(5),
       onNext: () => ctx.go(7),

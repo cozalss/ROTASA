@@ -1,10 +1,11 @@
 // Night rain outside the building (never over the office floor):
 //   streaks   GPU-animated line segments over the street and the side alley
 //   splashes  expanding rings on the ground, re-placed every cycle
-//   wet road  stretched reflections under the street lamps and truck lights
+//   wet road  stretched reflections under the street lamps and bus lights
 //   glass     droplets and slow trails on the back windows
 // Everything is driven by one time uniform; with reduced motion it freezes.
 import { canvasTexture, mergeWithUV } from './geo.js';
+import { BUS_LIGHTS } from './street.js';
 
 const G = -0.5;
 const TOP = 9;
@@ -170,11 +171,14 @@ function lampReflections(THREE, posts, yaw, mat) {
   return mesh;
 }
 
-// Headlights (warm white) and tail lights (red), as children of a truck group.
-function truckReflections(THREE, group, worldYaw, mat) {
+// Headlights (warm white) and tail lights (red), as children of a bus group.
+function busReflections(THREE, group, worldYaw, mat) {
   const r = new THREE.Matrix4().makeRotationY(worldYaw - group.rotation.y);
   const m = new THREE.Matrix4();
-  const lights = [[1.5, 0.32, 0xfff1cf, 1.9], [1.5, -0.32, 0xfff1cf, 1.9], [-1.48, 0.4, 0xff4a3d, 1.2], [-1.48, -0.4, 0xff4a3d, 1.2]];
+  const lights = [
+    ...BUS_LIGHTS.head.map(([x, , z]) => [x, z, 0xfff1cf, 1.9]),
+    ...BUS_LIGHTS.tail.map(([x, , z]) => [x, z, 0xff4a3d, 1.2]),
+  ];
   const parts = lights.map(([x, z, color, len]) => ({ geometry: streakQuad(THREE, 0.28, len), matrix: m.clone().makeTranslation(x, 0.03, z).multiply(r), color }));
   const mesh = new THREE.Mesh(mergeWithUV(THREE, parts), mat);
   mesh.renderOrder = 3;
@@ -243,7 +247,7 @@ function glassLayer(THREE, tex, tile, opacity) {
   return mesh;
 }
 
-export function createWeather(THREE, parent, { posts, trucks, cameraYaw, quality = 'high' }) {
+export function createWeather(THREE, parent, { posts, buses, cameraYaw, quality = 'high' }) {
   const group = new THREE.Group();
   group.name = 'weather';
   parent.add(group);
@@ -251,7 +255,7 @@ export function createWeather(THREE, parent, { posts, trucks, cameraYaw, quality
   const reflMat = reflectionMaterial(THREE, streakTex);
   const lampRefl = lampReflections(THREE, posts, cameraYaw, reflMat);
   group.add(lampRefl);
-  const truckRefl = trucks.map((g) => truckReflections(THREE, g, cameraYaw, reflMat));
+  const busRefl = buses.map((g) => busReflections(THREE, g, cameraYaw, reflMat));
   const dropTex = dropsTexture(THREE, false);
   const trailTex = dropsTexture(THREE, true);
   const drops = glassLayer(THREE, dropTex, [1.3, 1.3], 0.22);
@@ -286,6 +290,7 @@ export function createWeather(THREE, parent, { posts, trucks, cameraYaw, quality
   buildRain(quality);
 
   return {
+    group,
     setQuality(q) { buildRain(q === 'low' ? 'low' : 'high'); },
     setRain(on) { raining = Boolean(on); show(); },
     get raining() { return raining; },
@@ -303,7 +308,7 @@ export function createWeather(THREE, parent, { posts, trucks, cameraYaw, quality
     },
     dispose() {
       parent.remove(group);
-      truckRefl.forEach((m) => { m.parent?.remove(m); m.geometry.dispose(); });
+      busRefl.forEach((m) => { m.parent?.remove(m); m.geometry.dispose(); });
       group.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
       [streakTex, dropTex, trailTex].forEach((t) => t.dispose());
       reflMat.dispose();
