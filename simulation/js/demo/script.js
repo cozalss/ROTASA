@@ -1,0 +1,123 @@
+// The demo script: the expert path as an ordered list of steps. Pure (no
+// DOM): the runner (runner.js) performs each step in the real game, and the
+// caption bar shows its caption. Built from the game's own expert data, so
+// the demo follows any change to the expert path.
+import { EXPERT, SCOPE_OPTIONS, TYPE_OPTIONS, OUTAGE_OPTIONS, AUTOMATION_OPTIONS, ATTRIBUTION_OPTIONS, KVKK_OPTIONS } from '../data/decisions.js';
+import { ALL_GOALS, REASONED_GOALS } from '../data/tmmi.js';
+import { CAPTIONS, GOAL_CAPTIONS, TYPED } from './captions.js';
+
+export const OUTAGE_AFTER = 3;      // the game raises the outage after the third item (ch02-spots.js)
+export const STORY_COUNT = 3;       // Chapter 7 stories the demo walks to
+export const READ_ITEMS = Object.freeze(['B']); // documents the demo opens and shows
+
+function makeStep(chapter, kind, caption, extra = {}) {
+  return Object.freeze({ chapter, kind, caption: CAPTIONS[caption] ?? GOAL_CAPTIONS[caption] ?? '', ...extra });
+}
+
+function prologue() {
+  return [
+    makeStep(0, 'note', 'welcome'),
+    makeStep(0, 'start', 'precheck', { to: 1 }),
+  ];
+}
+
+function plan() {
+  return [
+    makeStep(1, 'meet', 'meet'),
+    makeStep(1, 'decide', 'scope', { target: 'scope', value: EXPERT.scope }),
+    makeStep(1, 'decide', 'type', { target: 'type', value: EXPERT.type }),
+    makeStep(1, 'book', 'book', { value: EXPERT.interviews }),
+    makeStep(1, 'advance', 'book', { to: 2 }),
+  ];
+}
+
+function collect() {
+  const items = EXPERT.collected.map((id) => makeStep(2, 'collect', `ev-${id}`, { target: id, read: READ_ITEMS.includes(id) }));
+  const outage = makeStep(2, 'outage', 'outage', { value: EXPERT.outage });
+  return [
+    makeStep(2, 'note', 'day'),
+    ...items.slice(0, OUTAGE_AFTER),
+    outage,
+    ...items.slice(OUTAGE_AFTER),
+    makeStep(2, 'note', 'traps'),
+    makeStep(2, 'advance', 'traps', { to: 3 }),
+  ];
+}
+
+function assess() {
+  const goals = ALL_GOALS.map((g) => (REASONED_GOALS.includes(g.id)
+    ? makeStep(3, 'reason', g.id, { target: g.id, pa: g.pa, value: g.expert, text: TYPED[g.id] })
+    : makeStep(3, 'rate', g.id, { target: g.id, pa: g.pa, value: g.expert })));
+  return [makeStep(3, 'note', 'rating'), ...goals, makeStep(3, 'advance', 'rating', { to: 4 })];
+}
+
+function conclude() {
+  return [
+    makeStep(4, 'note', 'board'),
+    makeStep(4, 'level', 'level', { value: EXPERT.level, text: TYPED.level }),
+    makeStep(4, 'advance', 'level', { to: 5 }),
+  ];
+}
+
+function report() {
+  return [
+    makeStep(5, 'note', 'meeting'),
+    makeStep(5, 'objection', 'automation', { target: 'automation', value: EXPERT.automation, text: TYPED.automation }),
+    makeStep(5, 'objection', 'attribution', { target: 'attribution', value: EXPERT.attribution }),
+    makeStep(5, 'objection', 'kvkk', { target: 'kvkk', value: EXPERT.kvkk }),
+    makeStep(5, 'advance', 'kvkk', { to: 6 }),
+  ];
+}
+
+function improve() {
+  return [
+    makeStep(6, 'note', 'budget'),
+    ...EXPERT.actions.map((id) => makeStep(6, 'action', `act-${id}`, { target: id })),
+    makeStep(6, 'first', 'first', { value: EXPERT.first }),
+    makeStep(6, 'lockPlan', 'later'),
+    makeStep(6, 'advance', 'later', { to: 7 }),
+  ];
+}
+
+function after() {
+  const stories = Array.from({ length: STORY_COUNT }, (_, index) => makeStep(7, 'story', 'story', { index }));
+  return [
+    makeStep(7, 'note', 'after'),
+    ...stories,
+    makeStep(7, 'debrief', 'debrief'),
+    makeStep(7, 'note', 'reflect'),
+    makeStep(7, 'postCheck', 'postCheck'),
+    makeStep(7, 'end', 'end'),
+  ];
+}
+
+/** Every step of the demo, in order. */
+export function buildDemoScript() {
+  return Object.freeze([...prologue(), ...plan(), ...collect(), ...assess(), ...conclude(), ...report(), ...improve(), ...after()]);
+}
+
+const titleOf = (options, id) => options.find((o) => o.id === id)?.title;
+
+/**
+ * English labels of the dialogue choices on the expert path, in the order the
+ * autopilot prefers them. Each is matched against the translated button text.
+ */
+export function preferredChoices() {
+  return Object.freeze([
+    'Start the assessment',
+    titleOf(SCOPE_OPTIONS, EXPERT.scope),
+    titleOf(TYPE_OPTIONS, EXPERT.type),
+    'Lock the scope',
+    'Lock the assessment type',
+    titleOf(OUTAGE_OPTIONS, EXPERT.outage),
+    titleOf(AUTOMATION_OPTIONS, EXPERT.automation),
+    titleOf(ATTRIBUTION_OPTIONS, EXPERT.attribution),
+    titleOf(KVKK_OPTIONS, EXPERT.kvkk),
+    'Back to the office',
+  ].filter(Boolean));
+}
+
+/** Chapter numbers in the order the script visits them (each once). */
+export function chapterOrder(steps) {
+  return steps.map((s) => s.chapter).filter((c, i, all) => all.indexOf(c) === i);
+}
