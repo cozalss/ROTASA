@@ -167,7 +167,10 @@
   "Your Step 3 ratings decided the level in Step 4 and the gaps you funded in Step 6.": "Adım 3’teki derecelendirmelerin, Adım 4’teki seviyeyi ve Adım 6’da bütçe ayırdığın boşlukları belirledi.",
   "IDEAL: Learning": "IDEAL: Öğrenme",
   "The last IDEAL phase checks which benefits were achieved before the next cycle starts (TMMi v2.0 §1.6.1). This screen is that check for you.": "Son IDEAL aşaması, sonraki döngü başlamadan önce hangi faydaların sağlandığını kontrol eder (TMMi v2.0 §1.6.1). Bu ekran senin için o kontroldür.",
-  "Six months on: what your decisions did, and where the expert went another way.": "Altı ay sonra: kararlarının neye yol açtığı ve uzmanın nerede başka bir yol seçtiği."
+  "Six months on: what your decisions did, and where the expert went another way.": "Altı ay sonra: kararlarının neye yol açtığı ve uzmanın nerede başka bir yol seçtiği.",
+  "written reasoning": "yazılı gerekçe",
+  "you are here": "buradasın",
+  "Write": "Yazılı"
  },
  "templates": [
   [

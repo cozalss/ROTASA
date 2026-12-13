@@ -1,6 +1,7 @@
 // Building blocks for Step 3: process area tabs, goal cards, the rating
 // scale, the written-reasoning form and the player/expert comparison.
 import { h, chip, designerNote } from '../dom.js';
+import { translate } from '../../i18n/i18n.js';
 import { natureChip } from '../components.js';
 import { patchSlice, setKey } from '../../store.js';
 import { pulse } from '../../fx/motion.js';
@@ -67,7 +68,7 @@ export function paTabs(state, ctx, openId) {
         onClick: () => openPa(ctx, pa.id),
         onKeydown: (e) => onTabKey(e, ctx, i),
       },
-      h('span', { class: 'pa-tab-code mono' }, pa.code, writes ? h('span', { class: 'pa-tab-flag' }, 'write') : null),
+      h('span', { class: 'pa-tab-code mono' }, pa.code, writes ? h('span', { class: 'pa-tab-flag' }, 'Write') : null),
       h('span', { class: 'pa-tab-name' }, pa.name),
       h('span', { class: 'pa-tab-foot' },
         h('span', { class: 'pa-tab-dots', 'aria-hidden': 'true' },
@@ -127,7 +128,7 @@ function reasonForm(state, ctx, goal) {
   const onInput = (e) => {
     const value = e.target.value;
     ctx.update((s) => patchSlice(s, 'assess', { reasons: setKey(s.assess.reasons, goal.id, value) }), { silent: true });
-    counter.textContent = countText(value);
+    counter.textContent = translate(countText(value));
     lockBtn.disabled = !canLock(rating, value);
   };
   return h('div', { class: 'field reason-form' },
@@ -193,7 +194,7 @@ export function goalCard(state, ctx, goal) {
     h('header', { class: 'goal-head' },
       h('span', { class: 'goal-code', 'aria-hidden': 'true' }, short),
       h('div', { class: 'goal-titles' },
-        h('p', { class: 'eyebrow' }, `${goal.id}${isReasoned ? ' · written reasoning' : ''}${revealed ? ' · locked' : ''}`),
+        h('p', { class: 'eyebrow' }, [goal.id, isReasoned && translate('written reasoning'), revealed && translate('locked')].filter(Boolean).join(' · ')),
         h('h3', { class: 'goal-name', id: `goal-${goal.id}` }, goal.name)),
       h('span', { class: `goal-stamp${rating ? ' on' : ''}`, id: `stamp-${goal.id}`, 'aria-label': rating ? `Rated ${shownRating(rating)}` : 'Not rated yet' },
         rating ? shownRating(rating) : '–')),

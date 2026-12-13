@@ -18,7 +18,7 @@ export function idealStrip() {
   return h('ol', { class: 'c-ideal', 'aria-label': 'IDEAL improvement cycle' },
     IDEAL.map((p) => h('li', { class: `c-ideal-${p.status}`, 'aria-current': p.status === 'current' ? 'step' : null },
       h('span', { class: 'c-ideal-dot', 'aria-hidden': 'true' }, p.id),
-      h('span', { class: 'c-ideal-text' }, h('b', {}, p.name), h('span', {}, p.note)))));
+      h('span', { class: 'c-ideal-text' }, h('b', {}, p.name, p.status === 'current' ? h('span', { class: 'c-ideal-here' }, ' · ', 'you are here') : null), h('span', {}, p.note)))));
 }
 
 function meter(label, used, total, unit, fmt) {

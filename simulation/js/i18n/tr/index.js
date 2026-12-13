@@ -2,12 +2,13 @@
 import p0 from './case-a.js';
 import p1 from './case-b.js';
 import p2 from './data.js';
-import p3 from './evidence.js';
-import p4 from './extra.js';
-import p5 from './game.js';
-import p6 from './learning.js';
-import p7 from './logic.js';
-import p8 from './uia.js';
-import p9 from './uib.js';
+import p3 from './demo.js';
+import p4 from './evidence.js';
+import p5 from './extra.js';
+import p6 from './game.js';
+import p7 from './learning.js';
+import p8 from './logic.js';
+import p9 from './uia.js';
+import p10 from './uib.js';
 
-export default [p0, p1, p2, p3, p4, p5, p6, p7, p8, p9];
+export default [p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10];

@@ -4,14 +4,21 @@
 // the demo follows any change to the expert path.
 import { EXPERT, SCOPE_OPTIONS, TYPE_OPTIONS, OUTAGE_OPTIONS, AUTOMATION_OPTIONS, ATTRIBUTION_OPTIONS, KVKK_OPTIONS } from '../data/decisions.js';
 import { ALL_GOALS, REASONED_GOALS } from '../data/tmmi.js';
-import { CAPTIONS, GOAL_CAPTIONS, TYPED } from './captions.js';
+import { CAPTIONS, GOAL_CAPTIONS, PA_CAPTIONS, TYPED } from './captions.js';
 
 export const OUTAGE_AFTER = 3;      // the game raises the outage after the third item (ch02-spots.js)
 export const STORY_COUNT = 3;       // Chapter 7 stories the demo walks to
 export const READ_ITEMS = Object.freeze(['B']); // documents the demo opens and shows
 
+// Improvement actions share a caption in pairs, so each stays up long enough to read.
+const ACTION_CAPTIONS = Object.freeze({
+  owner: 'act-owner', policy: 'act-policy', strategy: 'act-policy', risk: 'act-risk', template: 'act-risk',
+  training: 'act-training', defects: 'act-training', dor: 'act-dor', pir: 'act-dor', flaky: 'act-flaky', data: 'act-flaky',
+});
+
 function makeStep(chapter, kind, caption, extra = {}) {
-  return Object.freeze({ chapter, kind, caption: CAPTIONS[caption] ?? GOAL_CAPTIONS[caption] ?? '', ...extra });
+  const text = CAPTIONS[caption] ?? GOAL_CAPTIONS[caption] ?? PA_CAPTIONS[caption] ?? '';
+  return Object.freeze({ chapter, kind, caption: text, ...extra });
 }
 
 function prologue() {
@@ -47,7 +54,7 @@ function collect() {
 function assess() {
   const goals = ALL_GOALS.map((g) => (REASONED_GOALS.includes(g.id)
     ? makeStep(3, 'reason', g.id, { target: g.id, pa: g.pa, value: g.expert, text: TYPED[g.id] })
-    : makeStep(3, 'rate', g.id, { target: g.id, pa: g.pa, value: g.expert })));
+    : makeStep(3, 'rate', g.pa, { target: g.id, pa: g.pa, value: g.expert })));
   return [makeStep(3, 'note', 'rating'), ...goals, makeStep(3, 'advance', 'rating', { to: 4 })];
 }
 
@@ -72,7 +79,7 @@ function report() {
 function improve() {
   return [
     makeStep(6, 'note', 'budget'),
-    ...EXPERT.actions.map((id) => makeStep(6, 'action', `act-${id}`, { target: id })),
+    ...EXPERT.actions.map((id) => makeStep(6, 'action', ACTION_CAPTIONS[id] ?? 'budget', { target: id })),
     makeStep(6, 'first', 'first', { value: EXPERT.first }),
     makeStep(6, 'lockPlan', 'later'),
     makeStep(6, 'advance', 'later', { to: 7 }),
@@ -91,9 +98,19 @@ function after() {
   ];
 }
 
+// While a step moves to the next chapter, the bar already shows that
+// chapter's first caption, so it reads with the chapter card.
+function leadIn(steps) {
+  return steps.map((s) => {
+    if (s.kind !== 'advance') return s;
+    const next = steps.find((n) => n.chapter === s.to);
+    return next ? Object.freeze({ ...s, caption: next.caption }) : s;
+  });
+}
+
 /** Every step of the demo, in order. */
 export function buildDemoScript() {
-  return Object.freeze([...prologue(), ...plan(), ...collect(), ...assess(), ...conclude(), ...report(), ...improve(), ...after()]);
+  return Object.freeze(leadIn([...prologue(), ...plan(), ...collect(), ...assess(), ...conclude(), ...report(), ...improve(), ...after()]));
 }
 
 const titleOf = (options, id) => options.find((o) => o.id === id)?.title;

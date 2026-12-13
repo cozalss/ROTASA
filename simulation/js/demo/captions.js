@@ -30,16 +30,11 @@ export const CAPTIONS = Object.freeze({
   kvkk: 'Objection 3, test data: keep it under Test Environment. Real student data in staging is a finding with KVKK risk.',
   budget: 'The improvement plan: 400 person-hours and TRY 150,000 for one quarter, spent on the weakest Level 2 goals.',
   'act-owner': 'Governance first: appoint a test process owner (IH G1). Without an owner, every other action stalls.',
-  'act-policy': 'Complete and approve the test policy (TPS G1).',
-  'act-strategy': 'Write a risk-based test strategy (TPS G2); it also states the environment needs (TEV G1).',
-  'act-risk': 'A product risk workshop with the product owners (TPL G1).',
-  'act-template': 'A test plan template with an approval step (TPL G4–G5).',
-  'act-training': 'Test design technique training (TDE G1).',
-  'act-defects': 'Severity definitions and a weekly defect review (TDE G4).',
-  'act-dor': 'A Definition of Ready: acceptance criteria as entry criteria (TPL G2).',
-  'act-pir': 'A post-incident review of 3.4 (TMC G3).',
-  'act-flaky': 'Quarantine and fix the flaky and disabled tests (TDE G3).',
-  'act-data': 'Masked test data removes the KVKK exposure (TEV G2–G3).',
+  'act-policy': 'Complete and approve the test policy (TPS G1), then a risk-based strategy that also states the environment needs (TPS G2, TEV G1).',
+  'act-risk': 'A product risk workshop with the product owners (TPL G1) and a test plan template with an approval step (TPL G4–G5).',
+  'act-training': 'Test design technique training (TDE G1), plus severity definitions and a weekly defect review (TDE G4).',
+  'act-dor': 'A Definition of Ready as entry criteria (TPL G2) and a post-incident review of 3.4 (TMC G3).',
+  'act-flaky': 'Fix the flaky and disabled tests (TDE G3), and mask the test data to remove the KVKK exposure (TEV G2–G3).',
   first: 'The owner starts first. The plan uses 362 hours and TRY 50,000, with 38 hours in reserve.',
   later: 'Left for later: the metrics dashboard, per-PR environments and performance testing, which is Level 3.',
   after: 'Six months later. Each marker is a consequence of a decision on the expert path.',
@@ -50,29 +45,20 @@ export const CAPTIONS = Object.freeze({
   end: 'End of the demo. Choose Exit demo to play the game yourself.',
 });
 
-// One caption per goal, with the expert's rating (js/data/tmmi.js).
+// One caption per process area while its goals are rated, with the expert's
+// ratings (js/data/tmmi.js), and one for each goal with a written reason.
+export const PA_CAPTIONS = Object.freeze({
+  TPS: 'Test Policy and Strategy: G1 and G2 Partially achieved, G3 Not achieved. Policy and strategy are unapproved drafts, and no measure has a target.',
+  TPL: 'Test Planning: G2 and G4 Partially achieved; G1, G3 and G5 Not achieved. No risk assessment, no estimates, and only the QA lead signed the plan.',
+  TMC: 'Test Monitoring and Control: G1 and G2 Partially achieved. Progress is compiled by hand, and 3.4 shipped with two critical defects open.',
+  TDE: 'Test Design and Execution: G2, G3 and G4 Partially achieved. 27% of the 3.4 regression never ran; 7 of 19 defects were closed “cannot reproduce”.',
+  TEV: 'Test Environment: G2 Partially achieved, G1 and G3 Not achieved. No environment requirements, real student data in staging, unmanaged outages.',
+  IH: 'Implementation and Habit: all three goals Partially achieved. There is a goal and a budget, but no process owner, no templates and no training.',
+});
+
 export const GOAL_CAPTIONS = Object.freeze({
-  'TPS-G1': 'TPS G1 Partially achieved: a draft policy exists, but it was never approved or distributed, and its main rule was ignored for 3.4.',
-  'TPS-G2': 'TPS G2 Partially achieved: the approach page names test levels and owners, but has no entry/exit criteria and no risk basis.',
-  'TPS-G3': 'TPS G3 Not achieved: measures are collected by hand, but none has a target or reaches management, so none is an indicator.',
-  'TPL-G1': 'TPL G1 Not achieved: one line, “High-risk area: registration engine”, is not a product risk assessment.',
-  'TPL-G2': 'TPL G2 Partially achieved: items to test and thin entry/exit criteria exist, but the approach is not linked to product risks.',
-  'TPL-G3': 'TPL G3 Not achieved: there is no effort estimate; “the QA team is sufficient” is an assumption.',
-  'TPL-G4': 'TPL G4 Partially achieved: the plan has a schedule, resources and environment, but no stakeholder involvement and no test project risks.',
-  'TPL-G5': 'TPL G5 Not achieved: only the QA lead signed the approval table; two thumbs-up on Slack are not a commitment.',
-  'TMC-G1': 'TMC G1 Partially achieved: progress data exists, but it is compiled by hand after the sprint; the only report is a release-day email.',
-  'TMC-G2': 'TMC G2 Partially achieved: defects are recorded, but 3.4 shipped with two critical defects open against the policy rule.',
   'TMC-G3': 'Written reason, TMC G3 Not achieved: the one corrective action, “finish the remaining tests after the release”, was never tracked.',
   'TDE-G1': 'Written reason, TDE G1 Partially achieved: tests come from KAY-412 with boundary values, but the last seat taken twice at once was never a test condition.',
-  'TDE-G2': 'TDE G2 Partially achieved: tests run on every pull request, but some cases have no testable expected result and data scripts sit on a laptop.',
-  'TDE-G3': 'TDE G3 Partially achieved: tests run and are logged, but 27% of the 3.4 regression never ran and automatic reruns can hide failures.',
-  'TDE-G4': 'TDE G4 Partially achieved: incidents are logged in Jira, but there is no severity definition and 7 of 19 were closed “cannot reproduce”.',
-  'TEV-G1': 'TEV G1 Not achieved: no test environment requirements exist; gaps such as the missing iOS 18 device show up as escaped defects.',
-  'TEV-G2': 'TEV G2 Partially achieved: staging deploys automatically, but its data is an unmasked production copy with real student data.',
-  'TEV-G3': 'TEV G3 Not achieved: staging is booked with “staging is mine” messages, outages are not incidents and changes are not recorded.',
-  'IH-G1': 'IH G1 Partially achieved: since 3.4 there is a 12-month goal and a 400-hour budget, but nobody has authority over the test process.',
-  'IH-G2': 'IH G2 Partially achieved: tools are in place, but there are only draft process documents, no templates and no training.',
-  'IH-G3': 'IH G3 Partially achieved: test cases and automated tests are versioned; the test plan, staging settings and data scripts are not.',
 });
 
 // Text the demo types into the game's own fields (translated before typing).

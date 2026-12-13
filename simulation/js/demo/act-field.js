@@ -2,8 +2,9 @@
 // (Chapter 1), the day on site (Chapter 2) and six months later (Chapter 7).
 // With the 3D world the demo clicks people, desks and markers; without it
 // (?nothree) it uses the same decisions on the dossier screens.
-import { docOpen, dialogueChoicesOpen, clickable } from './dom.js';
+import { $, docOpen, dialogueChoicesOpen, clickable, isVisible } from './dom.js';
 import { isOutagePending } from '../game/chapters/ch02-spots.js';
+import { showRecap } from '../game/recap.js';
 
 const lockButton = (key) => `[aria-labelledby="plan-${key}-title"] .plan-lock-row button`;
 
@@ -36,7 +37,9 @@ export async function book(kit, { value }) {
 
 // ---------- Chapter 2 ----------
 
-const listReady = () => clickable('.gd-list') && !document.querySelector('#game-ui .g-dialogue-layer, .gd-verdict-layer');
+// The evidence list is visible between scenes (folded on phones, where the
+// demo clicks the desk in the office instead of the list row).
+const listReady = () => isVisible($('.gd-list')) && !document.querySelector('#game-ui .g-dialogue-layer, .gd-verdict-layer');
 
 async function readDocument(kit) {
   if (!(await kit.wait(docOpen, 8000))) return;
@@ -56,7 +59,7 @@ export async function collect(kit, { target, read }) {
   }
   await kit.wait(listReady);
   if (read) kit.autopilot.prefer('Read it now');
-  await kit.click(`#gd-ev-${target}`);
+  await kit.click([`#gd-ev-${target}`, `.world-hotspot[data-id="ev-${target}"]`]);
   await kit.wait(has);
   if (read) await readDocument(kit);
   return kit.wait(() => listReady() || isOutagePending(kit.state()));
@@ -75,8 +78,11 @@ export async function story(kit, { index }) {
   if (await kit.click(`.world-hotspot[data-id="after-${index}"]`, 10000)) await kit.sleep(kit.timing.storyMs);
 }
 
+// The Debrief button lives on the office bar. Without the 3D world the
+// dossier stays open over it, so the demo opens the same route recap directly.
 export async function debrief(kit) {
-  await kit.click('.af-debrief');
+  if (kit.hasWorld) await kit.click('.af-debrief');
+  else showRecap(kit.state());
   if (await kit.wait(() => document.querySelector('.rc-scrim'), 8000)) await kit.sleep(kit.timing.routeMs);
   await kit.click('.rc-btn-primary');
   return kit.wait(() => clickable('.screen-reflect'));

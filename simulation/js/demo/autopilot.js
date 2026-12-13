@@ -8,14 +8,14 @@ import { translate as t } from '../i18n/i18n.js';
 const CHOICE_GUARD_MS = 500; // dialogue.js ignores picks for 450 ms after the choices appear
 const CARD_GRACE_MS = 320;   // chapter and recap cards ignore input for their first ~300 ms
 
-export function createAutopilot({ clock, timing, labels = [] }) {
+export function createAutopilot({ clock, timing, labels = [], chapter = () => 0 }) {
   const seen = new WeakMap();
   const log = [];
   let rush = false;
   let prefer = null;
   let timer = 0;
 
-  const hold = (ms) => (rush ? 0 : ms);
+  const hold = (ms) => (rush ? 0 : ms * (timing.dialoguePace?.[chapter()] ?? 1));
 
   // Milliseconds an element has been in the same `key` phase.
   function age(el, key) {

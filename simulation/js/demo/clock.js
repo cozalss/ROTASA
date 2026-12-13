@@ -17,10 +17,14 @@ export function createClock({ now = () => performance.now(), schedule = (fn, ms)
     paused = on;
   }
 
-  /** Resolves after ms of unpaused time, or at once when skip() is called. */
-  function sleep(ms) {
+  /**
+   * Resolves after ms of unpaused time, or at once when skip() is called.
+   * With `since` (a skipCount() taken at the start of a step) it also resolves
+   * at once when a skip happened since then, so one skip ends the whole step.
+   */
+  function sleep(ms, { since = skips } = {}) {
     const until = active() + Math.max(0, ms);
-    const token = skips;
+    const token = since;
     return new Promise((resolve) => {
       const check = () => {
         if (token !== skips || active() >= until) resolve(token === skips);

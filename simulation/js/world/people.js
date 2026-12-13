@@ -14,6 +14,9 @@ const MAX_WALK_S = 2.6;
 // Extra time a walk may take before the walker is placed at the goal.
 const WALK_GRACE_MS = 800;
 const TURN_RATE = 9;
+// A pace factor for every walk (the ?demo mode walks faster).
+let walkScale = 1;
+export function setWalkScale(k) { walkScale = Number.isFinite(k) && k > 0 ? k : 1; }
 
 // Colours here are literal (they also feed the CSS avatar fallback in the dialogue box).
 export const PEOPLE = Object.freeze({
@@ -143,7 +146,7 @@ export function createCast(THREE, scene, { shadowTex }) {
     m.anim.setSeated(false);
     m.anim.setState('walking');
     const length = pathLength(m.rig.root.position, m.path);
-    m.speed = Math.max(WALK_SPEED, length / MAX_WALK_S);
+    m.speed = Math.max(WALK_SPEED, length / MAX_WALK_S) * walkScale;
     const limitMs = (length / m.speed) * 1000 + WALK_GRACE_MS;
     return new Promise((resolve) => {
       m.resolve = resolve;
