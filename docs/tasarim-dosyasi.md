@@ -4,7 +4,7 @@
 **Co grubu:** CO8 (diğer takım: G15)
 **Kapsam birimleri:** K1, K2, K3
 **Materyal türü:** Dallanan simülasyon
-**Link:** https://rotasa-simulation.vercel.app/
+**Link:** https://kampusya.vercel.app/
 **Kaynak kod:** https://github.com/cozalss/ROTASA
 
 ## 1. Materyalin amacı

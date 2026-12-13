@@ -3,7 +3,7 @@
 **Materyal türü:** Dallanan simülasyon
 **Kapsam birimleri:** K1, K2, K3 (TMMi Seviye 2'nin altı süreç alanı)
 **Takım:** G11 (Cem Özal, Sertaç Ataç), CO8
-**Link:** https://rotasa-simulation.vercel.app/
+**Link:** https://kampusya.vercel.app/
 **Kaynak kod:** https://github.com/cozalss/ROTASA
 
 ## Bu materyal ne öğretir?

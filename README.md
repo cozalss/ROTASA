@@ -2,7 +2,7 @@
 
 SENG440 learning material by team G11 (Cem Özal, Sertaç Ataç), co-group CO8: a branching simulation that teaches TMMi Level 2 (scope units K1, K2 and K3). The player is an external assessor running an informal TMMi v2.0 assessment of the fictional company Kampüsya Teknoloji, which runs course registration and cafeteria booking for 18 universities. Playable in English and Turkish.
 
-Live: https://rotasa-simulation.vercel.app/
+Live: https://kampusya.vercel.app/
 
 - [`simulation/`](simulation/): the game (static site, no build step). See [simulation/README.md](simulation/README.md) for running, testing and deploying.
 - [`docs/kullanim-kilavuzu.md`](docs/kullanim-kilavuzu.md): user guide (Turkish).

@@ -2,7 +2,7 @@
 
 Bu form, materyali deneyen her oyuncu için ayrı doldurulur. Yaklaşık 3 dakika sürer.
 
-**Link:** https://rotasa-simulation.vercel.app/
+**Link:** https://kampusya.vercel.app/
 
 ## Başlamadan önce
 
