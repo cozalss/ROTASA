@@ -26,6 +26,7 @@ function titleItems(opts, askNewGame) {
   return [
     opts.hasSave ? { id: 'continue', label: 'Continue', hint: opts.saveLabel || 'Pick up where you left off', onSelect: opts.onContinue } : null,
     { id: 'new', label: 'New game', hint: 'Start a fresh assessment of Kampüsya', onSelect: opts.hasSave ? askNewGame : opts.onNewGame },
+    { id: 'demo', label: 'Watch the demo', hint: 'The expert path plays itself in about 5 minutes', onSelect: () => window.location.assign('?demo') },
     opts.onTrophies ? { id: 'trophies', label: 'Trophies', hint: 'Marks of good assessment practice', onSelect: opts.onTrophies } : null,
     { id: 'guide', label: guideName(), hint: 'The six process areas in plain words', onSelect: () => showGuide() },
     { id: 'how', label: 'How to play', hint: 'Controls, chapters, ratings', onSelect: opts.onHowToPlay || (() => showHowToPlay()) },

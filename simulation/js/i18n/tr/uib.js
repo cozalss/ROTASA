@@ -172,7 +172,9 @@ export default {
   "Six months on: what your decisions did, and where the expert went another way.": "Altı ay sonra: kararlarının neye yol açtığı ve uzmanın nerede başka bir yol seçtiği.",
   "written reasoning": "yazılı gerekçe",
   "you are here": "buradasın",
-  "Write": "Yazılı"
+  "Write": "Yazılı",
+  "Watch the demo": "Demoyu izle",
+  "The expert path plays itself in about 5 minutes": "Uzman yolu yaklaşık 5 dakikada kendi kendine oynanır"
  },
  "templates": [
   [
