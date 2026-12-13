@@ -17,6 +17,7 @@ python -m http.server 8080
 - **Language:** the first visit follows the browser language. Change it from the title menu (Türkçe / English) or Settings → Language. Official TMMi process-area and goal names stay in English.
 - **No WebGL?** The game detects this and plays fully in the dossier. Add `?nothree` to the URL to test this path.
 - **Progress** is saved in the browser (localStorage). Use *New game* on the title screen to start over.
+- **Demo mode:** add `?demo` to the URL (for example `?demo&lang=tr`) and the game plays the expert path by itself in about five minutes, with a caption for each step. Space pauses, the Right arrow skips a step, and *Exit demo* returns to the normal game. The demo keeps its progress in memory only, so a real save is never touched. The pacing is in `js/demo/timing.js`.
 
 ## Deploy to Vercel
 

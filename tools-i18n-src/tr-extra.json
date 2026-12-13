@@ -1,0 +1,86 @@
+{
+ "strings": {
+  "1 item pinned": "1 kanıt asılı",
+  "1 sticky note": "1 yapışkan not",
+  "Lock the scope": "Kapsamı kilitle",
+  "Lock the assessment type": "Değerlendirme türünü kilitle",
+  "Tip": "İpucu",
+  "in your bag": "çantanda",
+  "not collected": "toplanmadı",
+  "in your bag · click to read": "çantanda · okumak için tıkla",
+  "click to read": "okumak için tıkla",
+  "N: Not achieved, 0–15%": "N: Karşılanmadı, %0–15",
+  "P: Partially, >15–50%": "P: Kısmen, >%15–50",
+  "L: Largely, >50–85%": "L: Büyük ölçüde, >%50–85",
+  "F: Fully, >85–100%": "F: Tamamen, >%85–100",
+  "Not rated: Not enough evidence, NR": "Derecelendirilmedi: Yeterli kanıt yok, NR",
+  "You collected 1 item.": "1 kanıt topladın.",
+  "Rate 1 more goal.": "1 hedef daha derecelendir.",
+  "1 goal": "1 hedef",
+  "Today on offer": "Bugün incelenebilecekler",
+  "Evidence list": "Kanıt listesi",
+  "Hide": "Gizle",
+  "Click a row or a glowing desk. Each one costs time from your day.": "Bir satıra ya da parlayan bir masaya tıkla. Her biri gününden zaman alır.",
+  "Document": "Belge",
+  "Interview": "Görüşme",
+  "Activity": "Etkinlik",
+  "In your bag · click to read": "Çantanda · okumak için tıkla",
+  "done": "tamamlandı",
+  "locked": "kilitli",
+  "why?": "neden?",
+  "document": "belge",
+  "record": "kayıt",
+  "account": "derleme",
+  "interview": "görüşme",
+  "observation": "gözlem",
+  "weakest": "en zayıf",
+  "Actions": "Eylemler",
+  "Automation objection": "Otomasyon itirazı",
+  "Test data finding": "Test verisi bulgusu",
+  "Key line": "Öne çıkan satır",
+  "something else": "başka bir sonuç",
+  "and": "ve"
+ },
+ "templates": [
+  [
+   "{0} items pinned",
+   "{0} kanıt asılı"
+  ],
+  [
+   "{0} sticky notes",
+   "{0} yapışkan not"
+  ],
+  [
+   "You collected {0} items.",
+   "{0} kanıt topladın."
+  ],
+  [
+   "You chose {0} actions ({1} h, TRY {2}).",
+   "{0} eylem seçtin ({1} sa, {2} TL)."
+  ],
+  [
+   "You chose 1 action ({0} h, TRY {1}).",
+   "1 eylem seçtin ({0} sa, {1} TL)."
+  ],
+  [
+   "Rate {0} more goals.",
+   "{0} hedef daha derecelendir."
+  ],
+  [
+   "Show ({0} of {1})",
+   "Göster ({0}/{1})"
+  ],
+  [
+   "{0} h left",
+   "{0} sa kaldı"
+  ],
+  [
+   "{0} TRY left",
+   "{0} TL kaldı"
+  ],
+  [
+   "and {0} more",
+   "ve {0} tane daha"
+  ]
+ ]
+}

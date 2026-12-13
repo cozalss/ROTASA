@@ -262,7 +262,8 @@ export function createDirector() {
     document.body.classList.toggle('designer-on', getSettings().designerNotes);
   }
 
-  async function boot() {
+  // autoStart skips the title menu (the ?demo mode starts playing at once).
+  async function boot({ autoStart = false } = {}) {
     document.body.classList.add('is-game');
     await safely(() => applySettings());
     syncDesignerNotes();
@@ -276,7 +277,7 @@ export function createDirector() {
     const fonts = Promise.race([document.fonts?.ready ?? Promise.resolve(), new Promise((r) => window.setTimeout(r, FONT_TIMEOUT_MS))]);
     stageTitleWorld();
     await showLoading({ label: 'Preparing the office', tasks: [fonts, worldReady, mentorBridge.loadMentor()] });
-    if (hot) startPlaying();
+    if (hot || autoStart) startPlaying();
     else title(hadSave);
   }
 
