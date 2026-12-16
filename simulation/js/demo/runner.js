@@ -36,7 +36,8 @@ export function chapterTimes(marks, endAt) {
   return Object.fromEntries(marks.map((m, i) => [m.chapter, (marks[i + 1]?.at ?? endAt) - m.at]));
 }
 
-export function createRunner({ steps, kit, clock, timing, autopilot, hud }) {
+/** fx (optional): { moment(card) } shows a step's stat card with its caption. */
+export function createRunner({ steps, kit, clock, timing, autopilot, hud, fx = null }) {
   const marks = [];
   const shown = { text: '', at: 0 };
   let index = -1;
@@ -62,6 +63,7 @@ export function createRunner({ steps, kit, clock, timing, autopilot, hud }) {
       await clock.sleep(started + (timing.chapterMinMs[step.chapter] ?? 0) - clock.active(), { since });
     }
     await showCaption(step.caption, since);
+    if (step.moment && fx && clock.skipCount() === since) fx.moment(step.moment);
     await actionFor(step.kind)(kit, step);
     await clock.sleep(timing.hold[step.kind] ?? 0, { since });
   }

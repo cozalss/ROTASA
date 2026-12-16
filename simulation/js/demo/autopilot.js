@@ -8,12 +8,31 @@ import { translate as t } from '../i18n/i18n.js';
 const CHOICE_GUARD_MS = 500; // dialogue.js ignores picks for 450 ms after the choices appear
 const CARD_GRACE_MS = 320;   // chapter and recap cards ignore input for their first ~300 ms
 
-export function createAutopilot({ clock, timing, labels = [], chapter = () => 0 }) {
+/**
+ * point(el) (optional) -> Promise: the demo's ghost cursor glides to a choice
+ * before it is picked, so the audience sees the decision being made.
+ */
+export function createAutopilot({ clock, timing, labels = [], chapter = () => 0, point = null }) {
   const seen = new WeakMap();
   const log = [];
   let rush = false;
   let prefer = null;
   let timer = 0;
+  let pointing = false;
+
+  // Picks a choice, after the cursor has reached it (at once when skipping).
+  function pick(btn) {
+    if (!btn || pointing) return;
+    if (!point || rush) { btn.click(); return; }
+    pointing = true;
+    // The glide runs on real time; a pause pressed meanwhile holds the pick.
+    point(btn).catch(() => {})
+      .then(() => clock.waitFor(() => true, Infinity))
+      .then(() => {
+        pointing = false;
+        if (btn.isConnected) btn.click();
+      });
+  }
 
   const hold = (ms) => (rush ? 0 : ms * (timing.dialoguePace?.[chapter()] ?? 1));
 
@@ -67,7 +86,7 @@ export function createAutopilot({ clock, timing, labels = [], chapter = () => 0 
     if (!layer) return;
     const list = layer.querySelector('.g-dlg-choices');
     if (list && !list.hidden) {
-      if (age(layer, 'choices') >= Math.max(hold(timing.choiceMs), CHOICE_GUARD_MS)) choose(list)?.click();
+      if (age(layer, 'choices') >= Math.max(hold(timing.choiceMs), CHOICE_GUARD_MS)) pick(choose(list));
       return;
     }
     const typing = Boolean(layer.querySelector('.g-dialogue.is-typing'));

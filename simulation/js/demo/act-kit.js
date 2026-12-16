@@ -5,8 +5,14 @@ import { translate as t } from '../i18n/i18n.js';
 import { reducedMotion } from '../game/panel.js';
 import { $, clickable, buttonByText, reveal, overlayOpen } from './dom.js';
 
+// Clicks the audience should notice (locking a decision, confirming a plan) get a spotlight.
+const SPOTLIGHT = /lock|confirm|#first-|#level-/;
 
-export function createKit({ store, clock, timing, autopilot, hasWorld }) {
+/**
+ * fx (optional): { point(el, { spotlight }) -> Promise } moves the demo's
+ * ghost cursor onto an element before it is clicked or typed into.
+ */
+export function createKit({ store, clock, timing, autopilot, hasWorld, fx = null }) {
   const log = [];
   // The skip count when the current step started (set by the runner), so a
   // skip ends every remaining pause of that step.
@@ -16,6 +22,13 @@ export function createKit({ store, clock, timing, autopilot, hasWorld }) {
   const state = () => store.get();
 
   const firstClickable = (selectors) => selectors.map((s) => clickable(s)).find(Boolean) ?? null;
+
+  // The cursor glides over first, unless the step was skipped. The glide runs
+  // on real time, so a pause pressed meanwhile is honoured before the click.
+  async function point(el, spotlight = false) {
+    if (fx && clock.skipCount() === scope.since) await fx.point(el, { spotlight });
+    await clock.waitFor(() => true, Infinity);
+  }
 
   /**
    * Waits until a selector (or the first of several) is clickable, shows it
@@ -30,7 +43,14 @@ export function createKit({ store, clock, timing, autopilot, hasWorld }) {
       return false;
     }
     reveal(el);
-    el.click();
+    await point(el, list.some((sel) => SPOTLIGHT.test(sel)));
+    // The game may have re-rendered the target during the glide: click the live one.
+    const live = el.isConnected ? el : firstClickable(list);
+    if (!live) {
+      log.push(`gone after pointing: ${list.join(', ')}`);
+      return false;
+    }
+    live.click();
     await sleep(timing.clickGapMs);
     return true;
   }
@@ -41,8 +61,14 @@ export function createKit({ store, clock, timing, autopilot, hasWorld }) {
       log.push(`no field: ${selector}`);
       return false;
     }
-    const field = $(selector);
-    reveal(field);
+    const target = $(selector);
+    reveal(target);
+    await point(target);
+    const field = target.isConnected ? target : $(selector);
+    if (!field) {
+      log.push(`field gone after pointing: ${selector}`);
+      return false;
+    }
     field.focus({ preventScroll: true });
     // One chunk per clock tick at the typing speed (all at once with reduced motion).
     const step = reducedMotion() ? text.length : Math.max(1, Math.round((timing.typeCps * timing.tickMs) / 1000));

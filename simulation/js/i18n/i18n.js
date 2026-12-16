@@ -219,8 +219,9 @@ function localizeNumbers(text) {
   return text
     .replace(/(\d) h\b/g, '$1 sa')
     .replace(/(\d) min\b/g, '$1 dk')
-    .replace(/\bTRY\s*(\d[\d,]*)/g, '$1 TL')
-    .replace(/(\d[\d,]*)\s*TRY\b/g, '$1 TL')
+    // An amount is digits with thousands commas, never a trailing comma ("TRY 150,000, the …").
+    .replace(/\bTRY\s*(\d{1,3}(?:,\d{3})+|\d+)/g, '$1 TL')
+    .replace(/(\d{1,3}(?:,\d{3})+|\d+)\s*TRY\b/g, '$1 TL')
     .replace(/\b\d{1,3}(?:,\d{3})+\b/g, (n) => n.replace(/,/g, '.'));
 }
 

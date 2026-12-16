@@ -5,6 +5,7 @@
 import { EXPERT, SCOPE_OPTIONS, TYPE_OPTIONS, OUTAGE_OPTIONS, AUTOMATION_OPTIONS, ATTRIBUTION_OPTIONS, KVKK_OPTIONS } from '../data/decisions.js';
 import { ALL_GOALS, REASONED_GOALS } from '../data/tmmi.js';
 import { CAPTIONS, GOAL_CAPTIONS, PA_CAPTIONS, TYPED } from './captions.js';
+import { MOMENTS } from './moments.js';
 
 export const OUTAGE_AFTER = 3;      // the game raises the outage after the third item (ch02-spots.js)
 export const STORY_COUNT = 3;       // Chapter 7 stories the demo walks to
@@ -18,7 +19,9 @@ const ACTION_CAPTIONS = Object.freeze({
 
 function makeStep(chapter, kind, caption, extra = {}) {
   const text = CAPTIONS[caption] ?? GOAL_CAPTIONS[caption] ?? PA_CAPTIONS[caption] ?? '';
-  return Object.freeze({ chapter, kind, caption: text, ...extra });
+  // A chapter's leaving step reuses the last caption key: its stat card was already shown.
+  const moment = kind === 'advance' ? null : MOMENTS[caption] ?? null;
+  return Object.freeze({ chapter, kind, caption: text, moment, ...extra });
 }
 
 function prologue() {

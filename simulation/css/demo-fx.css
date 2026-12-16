@@ -1,0 +1,207 @@
+/* Demo FX: the ghost cursor (js/demo/cursor.js) and the stat stingers
+   (js/demo/stinger.js). Only transform, opacity and clip-path animate.
+   Stacking: stinger 62 < spotlight 65 < cursor and ripple 66
+   (between the chapter card 60 and the demo HUD 70). */
+:root {
+  --dfx-orange: var(--g-player, #ff8a3d);
+  --dfx-navy: #0b1626;
+  --dfx-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ---------- Ghost cursor ---------- */
+.dfx-cursor, .dfx-press, .dfx-spot {
+  position: fixed; left: 0; top: 0;
+  pointer-events: none;
+  contain: layout style;
+}
+.dfx-cursor {
+  --dfx-s: 1.2;
+  z-index: 66;
+  opacity: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+  transition: opacity 220ms ease;
+}
+.dfx-cursor.is-on { opacity: 1; }
+
+.dfx-cursor-arrow {
+  position: absolute;
+  left: calc(-2.26px * var(--dfx-s)); top: calc(-2.26px * var(--dfx-s));
+  width: calc(24px * var(--dfx-s)); height: calc(32.5px * var(--dfx-s));
+  transform-origin: calc(2.26px * var(--dfx-s)) calc(2.26px * var(--dfx-s));
+  overflow: visible;
+}
+/* Soft orange glow with a bright core under the tip. */
+.dfx-cursor-halo {
+  position: absolute;
+  left: calc(-15px * var(--dfx-s)); top: calc(-15px * var(--dfx-s));
+  width: calc(30px * var(--dfx-s)); height: calc(30px * var(--dfx-s));
+  border-radius: 50%;
+  background: radial-gradient(circle,
+    rgba(255, 196, 150, 0.95) 0 9%,
+    rgba(255, 138, 61, 0.6) 15%,
+    rgba(255, 138, 61, 0.2) 42%,
+    transparent 70%);
+}
+
+.dfx-press { z-index: 66; }
+.dfx-ring, .dfx-tap {
+  position: absolute;
+  border-radius: 50%;
+  opacity: 0;
+}
+.dfx-ring {
+  left: -34px; top: -34px; width: 68px; height: 68px;
+  border: 3px solid var(--dfx-orange);
+  box-shadow: 0 0 14px rgba(255, 138, 61, 0.55), inset 0 0 10px rgba(255, 138, 61, 0.35);
+}
+.dfx-ring.is-soft {
+  left: -46px; top: -46px; width: 92px; height: 92px;
+  border: 1px solid rgba(255, 226, 204, 0.7);
+  box-shadow: none;
+}
+.dfx-tap {
+  left: -14px; top: -14px; width: 28px; height: 28px;
+  background: radial-gradient(circle, #fff 0 22%, rgba(255, 170, 110, 0.85) 40%, rgba(255, 138, 61, 0) 72%);
+}
+
+/* Target highlight: a glowing outline around the element, never a screen dim. */
+.dfx-spot {
+  z-index: 65;
+  transform-origin: 50% 50%;
+  opacity: 0;
+  border: 2px solid rgba(255, 150, 80, 0.95);
+  box-shadow:
+    0 0 0 4px rgba(255, 138, 61, 0.16),
+    0 0 28px 2px rgba(255, 138, 61, 0.45),
+    inset 0 0 16px rgba(255, 138, 61, 0.2);
+}
+
+/* ---------- Stat stingers ---------- */
+.dfx-stingers {
+  position: fixed;
+  top: clamp(92px, 15vh, 156px);
+  right: clamp(16px, 3.2vw, 56px);
+  z-index: 62;
+  width: min(540px, 46vw);
+  pointer-events: none;
+}
+.dfx-sting {
+  --dfx-tone: var(--dfx-orange);
+  --dfx-rgb: 255, 138, 61;
+  position: absolute; top: 0; right: 0;
+  display: grid; justify-items: start;
+  min-width: min(170px, 100%); max-width: 100%;
+  padding: 18px 40px 22px 34px;
+  overflow: hidden;
+  color: var(--g-ink, #e6edf5);
+  background:
+    radial-gradient(120% 100% at 100% 0%, rgba(var(--dfx-rgb), 0.17), transparent 58%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 45%),
+    rgba(8, 15, 27, 0.92);
+  border: 1px solid rgba(var(--dfx-rgb), 0.3);
+  border-radius: 6px;
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.4),
+    0 26px 64px rgba(0, 0, 0, 0.55),
+    0 0 48px -10px rgba(var(--dfx-rgb), 0.45);
+}
+.dfx-sting[hidden], .dfx-sting [hidden] { display: none; }
+.dfx-sting[data-tone="good"] { --dfx-tone: var(--g-expert, #3cc4b8); --dfx-rgb: 60, 196, 184; }
+.dfx-sting[data-tone="bad"] { --dfx-tone: var(--g-bad, #ff8a80); --dfx-rgb: 255, 128, 116; }
+.dfx-sting[data-tone="warn"] { --dfx-tone: var(--g-warn, #f0b94a); --dfx-rgb: 240, 185, 74; }
+
+/* Hairline along the top that fades out to the right. */
+.dfx-sting::before {
+  content: '';
+  position: absolute; left: 0; right: 0; top: 0; height: 1px;
+  background: linear-gradient(90deg, var(--dfx-tone), rgba(var(--dfx-rgb), 0) 70%);
+}
+.dfx-sting-bar {
+  position: absolute; left: 0; top: 0; bottom: 0; width: 6px;
+  background: linear-gradient(180deg, var(--dfx-tone), rgba(var(--dfx-rgb), 0.55));
+  box-shadow: 0 0 18px rgba(var(--dfx-rgb), 0.75);
+  transform-origin: 50% 0;
+}
+/* Hold timer: a hairline along the bottom that runs out before the exit. */
+.dfx-sting-timer {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 2px;
+  background: linear-gradient(90deg, rgba(var(--dfx-rgb), 0.9), rgba(var(--dfx-rgb), 0.35));
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+}
+.dfx-sting-shine {
+  position: absolute; inset: 0;
+  background: linear-gradient(104deg, transparent 30%, rgba(255, 255, 255, 0.1) 48%, rgba(255, 255, 255, 0.02) 56%, transparent 66%);
+  transform: translate3d(-110%, 0, 0);
+}
+
+.dfx-sting-kicker {
+  display: flex; align-items: center; gap: 9px;
+  margin: 0 0 4px;
+  font: 600 0.86rem/1.2 var(--font-mono, monospace);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--dfx-tone);
+}
+.dfx-sting-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--dfx-tone);
+  box-shadow: 0 0 10px rgba(var(--dfx-rgb), 0.9);
+}
+.dfx-sting-value {
+  margin: 0;
+  display: flex; align-items: baseline;
+  font: 800 clamp(4.4rem, 6.8vw, 6.6rem)/0.92 var(--font-display, sans-serif);
+  letter-spacing: 0.005em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-shadow: 0 0 32px rgba(var(--dfx-rgb), 0.35);
+}
+.dfx-sting-unit {
+  white-space: pre;
+  font-size: 0.5em;
+  font-weight: 600;
+  color: var(--dfx-tone);
+  text-shadow: none;
+}
+.dfx-sting-unit:first-child:not(:empty) { margin-right: 0.08em; }
+.dfx-sting-unit:last-child:not(:empty) { margin-left: 0.04em; }
+/* The ghost holds the final width so the card never resizes while counting. */
+.dfx-sting-num { position: relative; display: inline-block; }
+.dfx-sting-ghost { visibility: hidden; }
+.dfx-sting-live { position: absolute; right: 0; top: 0; }
+.dfx-sting-label {
+  margin: 8px 0 0;
+  max-width: 30ch;
+  font: 600 1.24rem/1.35 var(--font-body, sans-serif);
+  color: rgba(230, 237, 245, 0.88);
+}
+
+.dfx-sr {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* ---------- Small screens ---------- */
+@media (max-width: 759px) {
+  .dfx-cursor { --dfx-s: 0.9; }
+  .dfx-stingers { top: 76px; right: 10px; width: min(320px, calc(100vw - 20px)); }
+  .dfx-sting { min-width: 0; padding: 10px 18px 13px 20px; }
+  .dfx-sting-bar { width: 4px; }
+  .dfx-sting-kicker { font-size: 0.66rem; letter-spacing: 0.16em; }
+  .dfx-sting-value { font-size: 3.1rem; }
+  .dfx-sting-label { margin-top: 5px; font-size: 0.9rem; }
+}
+
+/* ---------- Reduced motion: no fades or glides ---------- */
+:root[data-motion="reduce"] .dfx-cursor { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) .dfx-cursor { transition: none; }
+}
+
+/* An open document takes the right side: the card moves to its left edge,
+   over the dimmed office, so it never covers the text being read. */
+@media (min-width: 1100px) {
+  body:has(#doc-viewer:not([hidden])) .dfx-stingers { right: calc(min(720px, 100vw) + 28px); }
+}

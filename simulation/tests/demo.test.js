@@ -240,9 +240,9 @@ describe('demo script', () => {
 });
 
 describe('demo timing', () => {
-  it('has a hold for every step kind and chapter minimums under five and a half minutes', () => {
+  it('has a hold for every step kind and chapter minimums for a run of about four minutes', () => {
     buildDemoScript().forEach((s) => assert.ok(s.kind in TIMING.hold, s.kind));
     const total = Object.values(TIMING.chapterMinMs).reduce((a, b) => a + b, 0);
-    assert.ok(total >= 200000 && total <= 330000, String(total));
+    assert.ok(total >= 140000 && total <= 220000, String(total));
   });
 });

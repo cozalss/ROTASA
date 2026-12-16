@@ -68,6 +68,8 @@ test('money amounts use Turkish digit grouping', () => {
   assert.equal(translate('TRY 30,000'), '30.000 TL');
   assert.equal(translate('5 h 40 min'), '5 sa 40 dk');
   assert.equal(translate('50,000 / 150,000 TRY'), '50.000 / 150.000 TL');
+  // A comma after the amount belongs to the sentence, not to the number.
+  assert.equal(translate('400 h and TRY 150,000, spent on the weakest goals'), '400 sa and 150.000 TL, spent on the weakest goals');
 });
 
 test('unknown, empty and non-text values pass through', () => {
