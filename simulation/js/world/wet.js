@@ -1,5 +1,5 @@
 // Wet street: a planar reflection of the night city on the road and the
-// pavements ('high' quality, post tier < REFLECT_TIER only).
+// pavements (quality tiers with reflect: true, see tiers.js).
 //
 // The scene is rendered once more per frame, from the camera mirrored in the
 // street plane, into a half-resolution target. The near plane of that mirrored

@@ -79,8 +79,6 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/FXAAShader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/SMAAShader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/VignetteShader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/GammaCorrectionShader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
@@ -159,7 +157,7 @@
   $('stats').addEventListener('click', () => {
     const st = world.getStats();
     if (!st) return say('no stats');
-    say(`tier ${st.tier} · ssao ${st.ssao} · tilt ${st.tiltShift} · bloom ×${st.bloomScale} · ibl ${st.ibl} · rain ${st.rain}\navg ${st.avgFrameMs} ms · extras ${st.extras} · calls ${st.calls}`);
+    say(`tier ${st.tierName} · px ${st.pixelRatio} · ssao ${st.ssao} · tilt ${st.tiltShift} · bloom ×${st.bloomScale} · aa ${st.aa} · ibl ${st.ibl} · rain ${st.rain}\nframe ${st.frameMs} ms · gpu ${st.gpuMs} ms · ${st.refreshHz} Hz · extras ${st.extras} · calls ${st.calls}`);
   });
   buttons($('views'), Object.keys(VIEWS), (v) => world.setView(v), true);
   buttons($('moods'), ['evening', 'outage', 'after-good', 'after-bad'], (m) => world.setMood(m), true);

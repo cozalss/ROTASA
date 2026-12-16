@@ -39,9 +39,8 @@ function threeReady() {
 }
 
 function autoQuality() {
-  const dpr = window.devicePixelRatio || 1;
   const small = Math.min(window.innerWidth, window.innerHeight) < 600;
-  if (dpr > 2 || small || !postAvailable(window.THREE)) return 'low';
+  if (small || !postAvailable(window.THREE)) return 'low';
   return 'high';
 }
 

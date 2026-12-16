@@ -46,6 +46,13 @@
     backdrop-filter: blur(14px) saturate(1.2);
   }
 }
+/* On the lighter quality tiers (set by the 3D world) a backdrop blur over the
+   live canvas is recomputed on every frame by the compositor: use the solid panel. */
+html[data-gfx="lite"] :is(.g-hud-panel, .g-dlg-body, .g-toast) {
+  background: var(--g-solid) var(--g-grain);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
 
 /* ================= HUD ================= */
 .g-hud {

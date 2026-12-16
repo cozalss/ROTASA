@@ -190,6 +190,8 @@
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .sh-pause { background: rgba(4, 9, 15, 0.55); -webkit-backdrop-filter: blur(8px) saturate(0.7); backdrop-filter: blur(8px) saturate(0.7); }
 }
+/* Full-screen blur over the live canvas: skipped on the lighter tiers (see game.css). */
+html[data-gfx="lite"] .sh-pause { background: rgba(4, 9, 15, 0.8); -webkit-backdrop-filter: none; backdrop-filter: none; }
 .sh-pause.is-leaving { animation: sh-out 240ms ease-in forwards; }
 .sh-pause-routes { opacity: 0.5; }
 .sh-pause-card {

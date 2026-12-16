@@ -1,7 +1,12 @@
 // The "look" layer on top of the engine: image-based lighting, volumetric
 // light, weather, stars, the per-mood colour grade, tilt-shift focus and the
-// adaptive quality tiers. The engine calls it on mood/quality changes and once
-// per rendered frame; everything here is optional eye candy and disposable.
+// quality tiers. The engine calls it on mood/quality changes and once per
+// rendered frame; everything here is optional eye candy and disposable.
+//
+// Quality: the world starts at the tier its GPU class suggests (tiers.js) and
+// the adaptive controller moves it from there to hold 60 fps. Each tier sets
+// the post passes, the wet reflection, and (through onRender) the engine's
+// pixel ratio, shadow map size and whether CSS blurs sit over the canvas.
 import { createEnvironment } from './environment.js';
 import { createAtmosphere } from './atmosphere.js';
 import { createWeather } from './weather.js';
@@ -10,7 +15,7 @@ import { createAdaptive } from './adaptive.js';
 import { createWetStreet } from './wet.js';
 import { createFloorDetail } from './floor.js';
 import { GRADES } from './post-shaders.js';
-import { MAX_TIER, REFLECT_TIER } from './post.js';
+import { TIERS, START_TIER, LOW_SETTING_TIER, tierConfig, tierCost, distinctTiers } from './tiers.js';
 
 const RAIN = { evening: true, outage: true, 'after-good': false, 'after-bad': true };
 const GRADE_S = 0.9;
@@ -22,7 +27,8 @@ const STILL_T = 3.7;         // frozen effect time with reduced motion
 const TILT = { farSpan: 20.5, nearSpan: 5.4, far: 0.75, near: 1.1, farBand: 0.2, nearBand: 0.18 };
 const FOCUS_CLAMP = [0.32, 0.68];
 const FOCUS_RATE = 3;
-const BACKDROP_TIER = 3;     // no SSAO, no reflections, no tilt-shift
+// The first tier without extra scene renders: past it, a CPU-bound frame gains nothing.
+const CPU_FLOOR = TIERS.findIndex((t) => !t.ssao && !t.reflect);
 
 const lerp = (a, b, k) => a + (b - a) * k;
 const lerp3 = (a, b, k) => a.map((x, i) => lerp(x, b[i], k));
@@ -34,32 +40,47 @@ function mixGrade(a, b, k) {
   };
 }
 
-export function createLook(THREE, { renderer, scene, rig, lamps, posts, buses, glowTex, reduced, focusTarget, streetPools, floorMaterial }) {
+export function createLook(THREE, {
+  renderer, scene, rig, lamps, posts, buses, glowTex, reduced, focusTarget, streetPools, floorMaterial,
+  gpuClass = 'mid', dpr = 1, onRender = () => {}, reflectionHide = () => [],
+}) {
   const env = createEnvironment(THREE, renderer);
   const atmosphere = createAtmosphere(THREE, scene, { lamps });
   const weather = createWeather(THREE, scene, { posts, buses, cameraYaw: Math.atan2(rig.dir.x, rig.dir.z) });
   const sky = createSky(THREE, scene, { glowTex });
-  // The reflection skips the rain and the flat lamp pools (seen from below they are blobs).
-  const wet = createWetStreet(THREE, scene, renderer, rig.camera, { hide: () => [weather.group, streetPools] });
+  // The reflection skips the rain, the flat lamp pools (seen from below they
+  // are blobs) and everything inside the office, which never shows in the street.
+  const wet = createWetStreet(THREE, scene, renderer, rig.camera, { hide: () => [weather.group, streetPools, atmosphere.group, ...reflectionHide()] });
   const floor = floorMaterial ? createFloorDetail(THREE, floorMaterial) : null;
-  const s = { post: null, quality: 'high', reduced, tier: 0, backdrop: false, focus: 0.5, grade: GRADES.evening, from: GRADES.evening, to: GRADES.evening, k: 1 };
+  const s = {
+    post: null, quality: 'high', reduced, backdrop: false, dpr, focus: 0.5,
+    grade: GRADES.evening, from: GRADES.evening, to: GRADES.evening, k: 1, applied: null,
+  };
   const v = new THREE.Vector3();
-  const adaptive = createAdaptive({ onSlow: stepDown });
+  const bestTier = () => (s.quality === 'low' ? LOW_SETTING_TIER : 0);
+  const startTier = () => Math.max(bestTier(), START_TIER[gpuClass] ?? START_TIER.mid);
+  const adaptive = createAdaptive({
+    steps: distinctTiers(s.dpr, bestTier()), start: startTier(), cpuFloor: CPU_FLOOR, cost: (tier) => tierCost(tier, s.dpr), onChange: applyTier,
+  });
 
-  // Backdrop mode is CSS-blurred behind the dossier: AO and tilt-shift would be wasted.
+  // Backdrop mode is CSS-blurred behind the dossier: AO, reflections and
+  // tilt-shift would be wasted. Resolution stays, so no buffer is reallocated.
   function applyTier() {
-    const tier = Math.max(s.tier, s.backdrop ? BACKDROP_TIER : 0);
-    s.post?.setTier(tier);
-    wet.setEnabled(Boolean(s.post) && s.quality === 'high' && tier < REFLECT_TIER);
+    const cfg = tierConfig(adaptive.tier, s.dpr);
+    const on = s.backdrop ? { ...cfg, ssao: false, reflect: false, tilt: false } : cfg;
+    s.post?.setFeatures({ ssao: on.ssao, tilt: on.tilt, bloom: on.bloom, aa: on.aa });
+    wet.setEnabled(Boolean(s.post) && on.reflect);
+    const render = { pixelRatio: cfg.pixelRatio, shadow: cfg.shadow, lite: cfg.lite };
+    const a = s.applied;
+    if (!a || a.pixelRatio !== render.pixelRatio || a.shadow !== render.shadow || a.lite !== render.lite) {
+      s.applied = render;
+      onRender(render);
+    }
   }
 
-  function stepDown() {
-    if (!s.post || s.tier >= MAX_TIER) return false;
-    let next = s.tier + 1;
-    while (next < MAX_TIER && !s.post.tierMatters(next)) next += 1;
-    s.tier = next;
+  function resetSteps(tier) {
+    adaptive.setSteps(distinctTiers(s.dpr, bestTier()), tier, performance.now());
     applyTier();
-    return true;
   }
 
   function updateGrade(dt) {
@@ -99,35 +120,41 @@ export function createLook(THREE, { renderer, scene, rig, lamps, posts, buses, g
     },
     setQuality(q) {
       s.quality = q === 'low' ? 'low' : 'high';
-      env.apply(scene, s.quality === 'high');
+      // IBL stays on for both: switching it recompiles every standard material.
+      env.apply(scene, true);
       weather.setQuality(s.quality);
       floor?.setQuality(s.quality);
-      s.tier = 0;
-      applyTier();
-      adaptive.reset();
+      resetSteps(startTier());
+    },
+    // The screen's device pixel ratio changed (window moved to another display).
+    setDevicePixelRatio(next) {
+      if (next === s.dpr) return;
+      s.dpr = next;
+      resetSteps(adaptive.tier);
     },
     setMode(mode) {
       s.backdrop = mode === 'backdrop';
+      adaptive.reset(performance.now());
       applyTier();
     },
     attachPost(post) {
       s.post = post;
-      if (!post) { applyTier(); return; }
       applyTier();
+      if (!post) return;
       updateGrade(0);
       updateTilt(1);
     },
     setReduced(r) {
       s.reduced = Boolean(r);
-      adaptive.reset();
+      adaptive.reset(performance.now());
     },
-    setAdaptive(on) { adaptive.setEnabled(on); },
+    setAdaptive(on) { adaptive.setEnabled(on, performance.now()); },
     setPixelRatio(pr) {
       atmosphere.setPixelRatio(pr);
       weather.setPixelRatio(pr);
     },
-    // Once per rendered frame, before rendering.
-    frame(dt, t, now, frameMs) {
+    // Once per rendered frame, before rendering. timing: { frameMs, gpuMs, targetMs }.
+    frame(dt, t, now, timing) {
       const still = s.reduced;
       const et = still ? STILL_T : t;
       atmosphere.update(et);
@@ -136,10 +163,17 @@ export function createLook(THREE, { renderer, scene, rig, lamps, posts, buses, g
       updateGrade(dt);
       updateTilt(dt);
       s.post?.setGrain(still ? GRAIN_STILL : GRAIN, still ? 0 : (Math.floor(t * GRAIN_FPS) % 97) * 7.31);
-      if (s.post && s.quality === 'high' && !still) adaptive.sample(frameMs, now);
+      // Measure only the interactive world at full rate: backdrop frames are
+      // paced at 30 fps on purpose, and reduced motion draws on demand only.
+      if (!still && !s.backdrop) adaptive.sample(timing.frameMs, timing.gpuMs, now, timing.targetMs);
     },
     stats() {
-      return { tier: s.tier, ...adaptive.stats(), ...(s.post ? s.post.features() : {}), ibl: env.active, rain: weather.raining, wetReflection: wet.enabled, floorDetail: Boolean(floor?.active) };
+      const tier = adaptive.tier;
+      return {
+        tier, tierName: TIERS[tier].name, pixelRatio: s.applied?.pixelRatio ?? null, shadowSize: s.applied?.shadow ?? null,
+        ...adaptive.stats(), ...(s.post ? s.post.features() : {}),
+        ibl: env.active, rain: weather.raining, wetReflection: wet.enabled, floorDetail: Boolean(floor?.active),
+      };
     },
     dispose() {
       env.apply(scene, false);

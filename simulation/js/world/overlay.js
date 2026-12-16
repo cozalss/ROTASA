@@ -12,8 +12,16 @@ function el(tag, className, text) {
   return node;
 }
 
+// Called for every tag and hotspot on every frame: skip the style write (and
+// the style recalculation it triggers) when the rounded position is unchanged.
+const placed = new WeakMap();
 function place(node, x, y) {
-  node.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
+  const rx = Math.round(x);
+  const ry = Math.round(y);
+  const last = placed.get(node);
+  if (last && last[0] === rx && last[1] === ry) return;
+  placed.set(node, [rx, ry]);
+  node.style.transform = `translate3d(${rx}px, ${ry}px, 0)`;
 }
 
 export function createOverlay(host, handlers) {

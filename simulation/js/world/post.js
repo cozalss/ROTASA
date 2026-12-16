@@ -1,26 +1,24 @@
-// Optional post-processing ('high' quality only):
-//   RenderPass | SSAO (when the extra scripts loaded; replaces the RenderPass)
+// Post-processing chain:
+//   RenderPass | SSAO (replaces the RenderPass while it is on)
 //   → UnrealBloom (high threshold: only lamps, screens, LEDs, alarm, headlights)
 //   → tilt-shift H + V (miniature look, sharp band around the focus)
-//   → Outline (hovered hotspot, player orange) → Vignette → GammaCorrection
-//   → Grade (per-mood split tone, saturation, contrast + film grain) → SMAA/FXAA.
+//   → Outline (hovered hotspot, player orange)
+//   → Output (vignette, linear → sRGB, per-mood grade, film grain: one pass)
+//   → SMAA or FXAA.
+// The quality tier (tiers.js) switches passes on and off through setFeatures;
+// warm() compiles every pass once up front, so no switch ever compiles a
+// shader mid-game (on Windows a compile can stall a frame for 100 ms or more).
 // Needs the classic r128 example scripts on the THREE global; returns null
 // when any required piece is missing, and the world renders directly.
-//
-// Adaptive tiers (see adaptive.js): 0 everything, 1 no SSAO, 2 no wet-street
-// reflection (wet.js, driven by look.js), 3 no tilt-shift, 4 half-resolution bloom.
-import { TiltShiftShader, GradeShader } from './post-shaders.js';
+import { TiltShiftShader, OutputShader } from './post-shaders.js';
 import { createSSAO } from './ssao.js';
 
 const BLOOM = { strength: 0.62, radius: 0.42, threshold: 0.8 };
-export const MAX_TIER = 4;
-export const REFLECT_TIER = 2;   // the wet-street reflection runs below this tier
-const TILT_TIER = 3;
-const HALF_BLOOM_TIER = 4;
+const TILT_MIN = 0.05;     // blur step (px) below which the tilt passes are skipped
 
 export function postAvailable(THREE) {
   return Boolean(THREE.EffectComposer && THREE.RenderPass && THREE.ShaderPass && THREE.UnrealBloomPass
-    && THREE.CopyShader && THREE.LuminosityHighPassShader && THREE.GammaCorrectionShader);
+    && THREE.CopyShader && THREE.LuminosityHighPassShader);
 }
 
 function addOutline(THREE, composer, size, scene, camera) {
@@ -37,25 +35,13 @@ function addOutline(THREE, composer, size, scene, camera) {
   return outline;
 }
 
-function addVignette(THREE, composer) {
-  if (!THREE.VignetteShader) return;
-  const vignette = new THREE.ShaderPass(THREE.VignetteShader);
-  // darkness 1.0 mixes towards black (a proportional darkening); above 1.0 the
-  // shader mixes towards a negative colour and crushes the night shadows.
-  vignette.uniforms.offset.value = 0.9;
-  vignette.uniforms.darkness.value = 1.0;
-  composer.addPass(vignette);
-}
-
+// r128 names the SMAA shaders SMAAEdgesShader / SMAAWeightsShader / SMAABlendShader.
 function addAA(THREE, composer) {
-  if (THREE.SMAAPass && THREE.SMAAEdgeDetectionShader) {
-    composer.addPass(new THREE.SMAAPass(1, 1));
-    return null;
-  }
-  if (!THREE.FXAAShader) return null;
-  const fxaa = new THREE.ShaderPass(THREE.FXAAShader);
-  composer.addPass(fxaa);
-  return fxaa;
+  const smaa = THREE.SMAAPass && THREE.SMAAEdgesShader ? new THREE.SMAAPass(1, 1) : null;
+  if (smaa) composer.addPass(smaa);
+  const fxaa = THREE.FXAAShader ? new THREE.ShaderPass(THREE.FXAAShader) : null;
+  if (fxaa) composer.addPass(fxaa);
+  return { smaa, fxaa };
 }
 
 function tiltPass(THREE, horizontal) {
@@ -65,15 +51,15 @@ function tiltPass(THREE, horizontal) {
   return p;
 }
 
-function gradePass(THREE) {
-  const p = new THREE.ShaderPass(GradeShader);
+function outputPass(THREE) {
+  const p = new THREE.ShaderPass(OutputShader);
   p.uniforms.lift.value = new THREE.Vector3();
   p.uniforms.gain.value = new THREE.Vector3(1, 1, 1);
   p.uniforms.resolution.value = new THREE.Vector2(1, 1);
   return p;
 }
 
-export function createPost(THREE, renderer, scene, camera, { ssao: wantSSAO = true } = {}) {
+export function createPost(THREE, renderer, scene, camera) {
   if (!postAvailable(THREE)) return null;
   const size = new THREE.Vector2(1, 1);
   // Half-float buffers avoid banding in the dark gradients (WebGL2 only).
@@ -83,8 +69,6 @@ export function createPost(THREE, renderer, scene, camera, { ssao: wantSSAO = tr
   const composer = new THREE.EffectComposer(renderer, target);
   const renderPass = new THREE.RenderPass(scene, camera);
   composer.addPass(renderPass);
-  const ao = wantSSAO ? createSSAO(THREE, renderer, scene, camera) : null;
-  if (ao) composer.addPass(ao.pass);
   const bloom = new THREE.UnrealBloomPass(size.clone(), BLOOM.strength, BLOOM.radius, BLOOM.threshold);
   composer.addPass(bloom);
   const tiltH = tiltPass(THREE, true);
@@ -92,18 +76,17 @@ export function createPost(THREE, renderer, scene, camera, { ssao: wantSSAO = tr
   composer.addPass(tiltH);
   composer.addPass(tiltV);
   const outline = addOutline(THREE, composer, size, scene, camera);
-  addVignette(THREE, composer);
-  composer.addPass(new THREE.ShaderPass(THREE.GammaCorrectionShader));
-  const grade = gradePass(THREE);
-  composer.addPass(grade);
-  const fxaa = addAA(THREE, composer);
+  const output = outputPass(THREE);
+  composer.addPass(output);
+  const aa = addAA(THREE, composer);
 
+  let ao = null;
   const px = { w: 1, h: 1 };
   const tilt = { focus: 0.5, amount: 0 };
-  let tier = 0;
+  let f = { ssao: false, tilt: true, bloom: 1, aa: 'smaa' };
 
   function applyTilt() {
-    const on = tier < TILT_TIER && tilt.amount > 0.05;
+    const on = f.tilt && tilt.amount > TILT_MIN;
     [tiltH, tiltV].forEach((p) => {
       p.enabled = on;
       p.uniforms.focus.value = tilt.focus;
@@ -111,30 +94,52 @@ export function createPost(THREE, renderer, scene, camera, { ssao: wantSSAO = tr
     });
   }
 
-  function applyBloomSize() {
-    const k = tier >= HALF_BLOOM_TIER ? 0.5 : 1;
-    bloom.setSize?.(Math.max(1, px.w * k), Math.max(1, px.h * k));
+  function applyBloom() {
+    bloom.enabled = f.bloom > 0;
+    if (bloom.enabled) bloom.setSize(Math.max(1, Math.round(px.w * f.bloom)), Math.max(1, Math.round(px.h * f.bloom)));
   }
 
-  function applyTier() {
-    const aoOn = Boolean(ao) && tier < 1;
+  function applyAA() {
+    const useSmaa = f.aa === 'smaa' && Boolean(aa.smaa);
+    if (aa.smaa) aa.smaa.enabled = useSmaa;
+    if (aa.fxaa) aa.fxaa.enabled = !useSmaa;
+  }
+
+  function apply() {
+    const aoOn = Boolean(ao) && f.ssao;
     if (ao) ao.pass.enabled = aoOn;
     renderPass.enabled = !aoOn;
     applyTilt();
-    applyBloomSize();
+    applyBloom();
+    applyAA();
   }
-  applyTier();
+  apply();
 
   return {
     setSize(w, h, pixelRatio) {
-      px.w = w * pixelRatio;
-      px.h = h * pixelRatio;
+      px.w = Math.max(1, Math.round(w * pixelRatio));
+      px.h = Math.max(1, Math.round(h * pixelRatio));
       composer.setPixelRatio(pixelRatio);
       composer.setSize(w, h);
-      applyBloomSize();
+      ao?.pass.setSize(px.w, px.h);
+      applyBloom();
       applyTilt();
-      grade.uniforms.resolution.value.set(px.w, px.h);
-      fxaa?.uniforms.resolution.value.set(1 / px.w, 1 / px.h);
+      output.uniforms.resolution.value.set(px.w, px.h);
+      aa.fxaa?.uniforms.resolution.value.set(1 / px.w, 1 / px.h);
+    },
+    // SSAO arrives later (extra scripts): slot it in instead of rebuilding the chain.
+    addSSAO() {
+      if (ao) return true;
+      ao = createSSAO(THREE, renderer, scene, camera);
+      if (!ao) return false;
+      composer.insertPass(ao.pass, 1);
+      ao.pass.setSize(px.w, px.h);
+      apply();
+      return true;
+    },
+    setFeatures(next) {
+      f = { ...f, ...next };
+      apply();
     },
     setOutline(objects) {
       if (!outline) return;
@@ -149,7 +154,7 @@ export function createPost(THREE, renderer, scene, camera, { ssao: wantSSAO = tr
       applyTilt();
     },
     setGrade(g) {
-      const u = grade.uniforms;
+      const u = output.uniforms;
       u.lift.value.set(...g.lift);
       u.gain.value.set(...g.gain);
       u.saturation.value = g.saturation;
@@ -157,21 +162,33 @@ export function createPost(THREE, renderer, scene, camera, { ssao: wantSSAO = tr
       u.brightness.value = g.brightness;
     },
     setGrain(amount, seed) {
-      grade.uniforms.grain.value = amount;
-      grade.uniforms.seed.value = seed;
+      output.uniforms.grain.value = amount;
+      output.uniforms.seed.value = seed;
     },
-    setTier(n) {
-      tier = Math.max(0, Math.min(MAX_TIER, n));
-      applyTier();
+    // Renders one frame with every pass on, so each shader is compiled now
+    // and not the first time a tier or a hover needs it.
+    warm(outlineTargets = []) {
+      const saved = { f, selected: outline?.selectedObjects ?? [], outlineOn: outline?.enabled ?? false, amount: tilt.amount };
+      f = { ssao: true, tilt: true, bloom: 1, aa: 'smaa' };
+      tilt.amount = 1;
+      apply();
+      if (aa.fxaa) aa.fxaa.enabled = true;
+      if (outline && outlineTargets.length) { outline.selectedObjects = outlineTargets; outline.enabled = true; }
+      try {
+        if (ao?.pass.enabled) ao.sync();
+        composer.render(0);
+      } finally {
+        f = saved.f;
+        tilt.amount = saved.amount;
+        if (outline) { outline.selectedObjects = saved.selected; outline.enabled = saved.outlineOn; }
+        apply();
+      }
     },
-    // Whether stepping up to tier n would switch something off.
-    tierMatters(n) {
-      if (n === 1) return Boolean(ao);
-      return n >= REFLECT_TIER && n <= MAX_TIER;
-    },
-    get tier() { return tier; },
     features() {
-      return { ssao: Boolean(ao) && ao.pass.enabled, ssaoLoaded: Boolean(ao), tiltShift: tiltH.enabled, reflections: tier < REFLECT_TIER, bloomScale: tier >= HALF_BLOOM_TIER ? 0.5 : 1, grade: true, outline: Boolean(outline) };
+      return {
+        ssao: Boolean(ao) && ao.pass.enabled, ssaoLoaded: Boolean(ao), tiltShift: tiltH.enabled,
+        bloomScale: bloom.enabled ? f.bloom : 0, aa: aa.smaa?.enabled ? 'smaa' : aa.fxaa?.enabled ? 'fxaa' : 'none', outline: Boolean(outline),
+      };
     },
     render(dt) {
       if (ao?.pass.enabled) ao.sync();
@@ -180,7 +197,8 @@ export function createPost(THREE, renderer, scene, camera, { ssao: wantSSAO = tr
     dispose() {
       composer.passes.forEach((p) => { if (p !== ao?.pass) p.dispose?.(); });
       ao?.dispose();
-      [tiltH, tiltV, grade].forEach((p) => p.material.dispose());
+      [tiltH, tiltV, output].forEach((p) => p.material.dispose());
+      aa.fxaa?.material.dispose();
       composer.renderTarget1.dispose();
       composer.renderTarget2.dispose();
     },

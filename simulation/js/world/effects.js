@@ -6,7 +6,7 @@ import { lin } from './geo.js';
 import { paintCode, paintPipeline, paintSlides } from './screens.js';
 
 const LED_TICK = 0.14;
-const SCREEN_TICK = 0.22;
+const SCREEN_TICK = 0.22;   // each screen scrolls this often; repaints are spread over it
 const DUST_PER_LAMP = 22;
 
 export function createEffects(THREE, parent, { glowTex, screens, halos, lamps }) {
@@ -19,7 +19,20 @@ export function createEffects(THREE, parent, { glowTex, screens, halos, lamps })
   let mood = 'evening';
   let ledT = 0;
   let scrT = 0;
-  let tick = 0;
+  let next = 0;
+  // One canvas repaint + texture upload per slot instead of all of them in
+  // the same frame (that frame used to spike every SCREEN_TICK).
+  const code = dev.filter((s) => s.spec.seed != null);
+  const jobs = code.length + (pipeline ? 1 : 0);
+  const slot = SCREEN_TICK / Math.max(1, jobs);
+
+  function repaintNext() {
+    const i = next % jobs;
+    const cycle = Math.floor(next / jobs) + 1;
+    next += 1;
+    if (i < code.length) code[i].repaint(paintCode(code[i].spec.seed, cycle));
+    else if (mood === 'evening' || mood === 'outage') pipeline.repaint(paintPipeline(mood, (cycle % 40) / 40));
+  }
 
   // Outage: slow, uneven dimming (well under 3 flashes per second, no strobing).
   // Otherwise a barely visible breathing, so the screens feel alive.
@@ -47,11 +60,9 @@ export function createEffects(THREE, parent, { glowTex, screens, halos, lamps })
       if (ledT > LED_TICK) { ledT = 0; leds.blink(mood === 'outage'); }
       dust.update(dt, t);
       scrT += dt;
-      if (scrT > SCREEN_TICK) {
+      if (jobs && scrT > slot) {
         scrT = 0;
-        tick += 1;
-        dev.forEach((s) => { if (s.spec.seed != null) s.repaint(paintCode(s.spec.seed, tick)); });
-        if (pipeline && (mood === 'evening' || mood === 'outage')) pipeline.repaint(paintPipeline(mood, (tick % 40) / 40));
+        repaintNext();
       }
       flicker(t, mood === 'outage');
     },

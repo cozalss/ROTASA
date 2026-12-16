@@ -195,6 +195,7 @@ export function createAtmosphere(THREE, parent, { lamps }) {
   group.add(dust);
 
   return {
+    group,
     setMood(id, params) {
       const [moon, motes] = MOOD_MOON[id] || MOOD_MOON.evening;
       shaftMat.uniforms.opacity.value = moon;

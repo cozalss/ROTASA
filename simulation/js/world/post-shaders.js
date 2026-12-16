@@ -3,9 +3,10 @@
 // TiltShift: one separable 9-tap Gaussian, run twice (horizontal, vertical).
 //   Unlike the r128 example shaders it keeps a sharp focus *band* around
 //   `focus` (uv.y) and only ramps the blur outside it, so the subject stays crisp.
-// Grade: one pass for the whole colour grade (split-tone lift/gain, saturation,
-//   contrast, brightness) plus film grain, instead of three example passes.
-//   Runs after gamma correction, so it works on display-referred colours.
+// Output: the last colour pass, one full-screen pass instead of three example
+//   passes (Vignette, GammaCorrection and a grade): vignette in linear light,
+//   then linear -> sRGB, then the colour grade (split-tone lift/gain,
+//   saturation, contrast, brightness) on display-referred colours, plus grain.
 
 const VERT = /* glsl */`
 varying vec2 vUv;
@@ -46,9 +47,11 @@ void main() {
 }`,
 };
 
-export const GradeShader = {
+export const OutputShader = {
   uniforms: {
     tDiffuse: { value: null },
+    vignetteOffset: { value: 0.9 },
+    vignetteDarkness: { value: 1.0 }, // 1 = proportional darkening; above 1 crushes the night shadows
     lift: { value: null },       // THREE.Vector3 added in the shadows
     gain: { value: null },       // THREE.Vector3 multiplied in the highlights
     saturation: { value: 1 },
@@ -61,6 +64,8 @@ export const GradeShader = {
   vertexShader: VERT,
   fragmentShader: /* glsl */`
 uniform sampler2D tDiffuse;
+uniform float vignetteOffset;
+uniform float vignetteDarkness;
 uniform vec3 lift;
 uniform vec3 gain;
 uniform float saturation;
@@ -82,7 +87,9 @@ float hash(vec2 p) {
 
 void main() {
   vec4 src = texture2D(tDiffuse, vUv);
-  vec3 col = src.rgb;
+  vec2 vig = (vUv - 0.5) * vignetteOffset;
+  vec3 col = mix(src.rgb, vec3(1.0 - vignetteDarkness), dot(vig, vig));
+  col = LinearTosRGB(vec4(col, 1.0)).rgb;
   float l = dot(col, LUMA);
   col = col * mix(vec3(1.0), gain, smoothstep(0.05, 0.8, l)) + lift * (1.0 - smoothstep(0.0, 0.45, l));
   l = dot(col, LUMA);

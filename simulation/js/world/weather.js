@@ -270,10 +270,12 @@ export function createWeather(THREE, parent, { posts, buses, cameraYaw, quality 
   function buildRain(q) {
     if (level === q) return;
     level = q;
-    [rain, splash].forEach((o) => { if (o) { group.remove(o); o.geometry.dispose(); o.material.dispose(); } });
+    // Build first, dispose after: the shader programs are then reused, not recompiled.
+    const old = [rain, splash];
     const c = COUNTS[q] || COUNTS.high;
     rain = rainStreaks(THREE, c.streaks);
     splash = c.splashes ? splashes(THREE, c.splashes) : null;
+    old.forEach((o) => { if (o) { group.remove(o); o.geometry.dispose(); o.material.dispose(); } });
     group.add(rain);
     if (splash) {
       splash.material.uniforms.pixelRatio.value = pixelRatio;

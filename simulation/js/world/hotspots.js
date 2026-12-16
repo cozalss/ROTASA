@@ -97,6 +97,7 @@ export function createHotspots(THREE, parent, glowTex) {
     setVisible(on) { visible = on; markers.forEach((m) => { m.group.visible = on; }); },
     get(id) { return markers.get(id) || null; },
     pickables() { return [...markers.values()].flatMap((m) => [m.proxy, m.icon]); },
+    groups() { return [...markers.values()].map((m) => m.group); },
     // Objects to outline for a hotspot (marker plus anything registered for its anchor).
     outlineTargets(id, extra) {
       const m = markers.get(id);

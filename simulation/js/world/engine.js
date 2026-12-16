@@ -17,15 +17,24 @@ import { createInput } from './input.js';
 import { createPost, postAvailable } from './post.js';
 import { loadExtras, extrasPresent } from './extras.js';
 import { createLook } from './look.js';
+import { classifyGpu, rendererName, createGpuTimer } from './gpu.js';
+import { createPacer } from './pacing.js';
 
-const MAX_DPR = 1.5;
 const TAG_NEAR = 2.3;
 const EDGE_PAD = 14;
 const SHADOW_EVERY = 3;
+const FPS = 60;
+const BACKDROP_FPS = 30;     // the blurred world behind the dossier
+const TARGET_MS = 1000 / FPS;
 
 export function createEngine(container, THREE, { reduced: reducedAtStart, onLost, onActivate }) {
   let reduced = reducedAtStart;
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  // With post-processing the scene is drawn into an offscreen target and
+  // anti-aliased by SMAA/FXAA: a multisampled canvas would only cost memory
+  // bandwidth on every frame. Without it, MSAA is the only anti-aliasing.
+  const renderer = new THREE.WebGLRenderer({ antialias: !postAvailable(THREE), stencil: false, powerPreference: 'high-performance' });
+  // No synchronous shader status queries after each compile (three's advice for production).
+  renderer.debug.checkShaderErrors = false;
   const textures = [];
   const keep = (t) => { textures.push(t); return t; };
   const root = document.createElement('div');
@@ -54,7 +63,11 @@ export function createEngine(container, THREE, { reduced: reducedAtStart, onLost
     // The static office dominates the shadow pass; refresh it every few frames only.
     renderer.shadowMap.autoUpdate = false;
     renderer.shadowMap.needsUpdate = true;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_DPR));
+    renderer.setPixelRatio(1);
+    const gl = renderer.getContext();
+    const gpu = { name: rendererName(gl), timer: createGpuTimer(gl) };
+    gpu.class = classifyGpu(gpu.name);
+    const pacer = createPacer();
 
     const scene = new THREE.Scene();
     scene.background = keep(skyTexture(THREE));
@@ -67,12 +80,14 @@ export function createEngine(container, THREE, { reduced: reducedAtStart, onLost
     const state = {
       mode: 'off', mood: 'evening', quality: 'high', list: [], hoverHotspot: null, focusHotspot: null, hoverPerson: null,
       width: 1, height: 1, raf: 0, last: 0, t: 0, dirty: true, disposed: false, post: null, follow: false,
-      extras: extrasPresent(THREE).ssao ? 'ready' : 'idle',
+      extras: extrasPresent(THREE).ssao ? 'ready' : 'idle', dpr: window.devicePixelRatio || 1, render: null,
     };
     const look = createLook(THREE, {
       renderer, scene, rig, glowTex, reduced, lamps: world.lamps, posts: world.posts, buses: world.traffic.groups,
       streetPools: world.pools.get('street'), floorMaterial: world.floorMaterial,
       focusTarget: () => (state.follow && world.cast.isWalking('assessor') ? world.cast.members.get('assessor').rig.root.position : null),
+      gpuClass: gpu.class, dpr: state.dpr, onRender: applyRender,
+      reflectionHide: () => [...world.cast.pickables(), ...world.hotspots.groups()],
     });
     Object.values(PEOPLE).forEach((p) => { if (p.id !== 'assessor') overlay.ensureTag(p.id, p.name, p.role); });
     const input = createInput(THREE, canvas, {
@@ -202,16 +217,28 @@ export function createEngine(container, THREE, { reduced: reducedAtStart, onLost
       else renderer.render(scene, rig.camera);
     }
 
+    // Frames are paced to an even ~60 fps (pacing.js); the refreshes in between
+    // only tick the pacer. With reduced motion a frame is drawn on demand only.
     function frame(now) {
       state.raf = 0;
       if (state.disposed) return;
+      pacer.tick(now);
+      const fps = state.mode === 'backdrop' ? BACKDROP_FPS : FPS;
+      if (!reduced && state.last && !pacer.due(now, fps)) { schedule(); return; }
       const frameMs = state.last ? now - state.last : 0;
       const dt = state.last ? Math.min(0.05, frameMs / 1000) : 0;
       state.last = now;
+      pacer.rendered(now);
       step(dt);
       updateOverlay();
-      look.frame(dt, state.t, now, frameMs);
-      render(dt);
+      const gpuMs = gpu.timer ? gpu.timer.poll() : null;
+      gpu.timer?.begin();
+      try {
+        look.frame(dt, state.t, now, { frameMs, gpuMs, targetMs: Math.max(TARGET_MS, pacer.interval(FPS)) });
+        render(dt);
+      } finally {
+        gpu.timer?.end();
+      }
       state.dirty = false;
       if (reduced) state.last = 0;
       schedule();
@@ -223,7 +250,7 @@ export function createEngine(container, THREE, { reduced: reducedAtStart, onLost
 
     function schedule() {
       if (state.raf || !canRun() || (reduced && !state.dirty)) {
-        if (!state.raf) state.last = 0;
+        if (!state.raf) { state.last = 0; pacer.reset(); }
         return;
       }
       state.raf = requestAnimationFrame(frame);
@@ -235,6 +262,8 @@ export function createEngine(container, THREE, { reduced: reducedAtStart, onLost
     }
 
     function resize() {
+      const dpr = window.devicePixelRatio || 1;
+      if (dpr !== state.dpr) { state.dpr = dpr; look.setDevicePixelRatio(dpr); }
       const w = Math.max(1, container.clientWidth || window.innerWidth);
       const h = Math.max(1, container.clientHeight || window.innerHeight);
       state.width = w;
@@ -246,22 +275,54 @@ export function createEngine(container, THREE, { reduced: reducedAtStart, onLost
       invalidate();
     }
 
+    // Called by the look layer whenever the quality tier changes what the
+    // engine owns: render resolution, shadow map size and CSS blur over the canvas.
+    function applyRender({ pixelRatio, shadow, lite }) {
+      const prev = state.render;
+      state.render = { pixelRatio, shadow, lite };
+      document.documentElement.dataset.gfx = lite ? 'lite' : 'full';
+      if (!prev || prev.shadow !== shadow) {
+        world.lighting.setShadowSize(shadow);
+        renderer.shadowMap.needsUpdate = true;
+      }
+      if (renderer.getPixelRatio() !== pixelRatio) {
+        renderer.setPixelRatio(pixelRatio);
+        resize();
+      }
+    }
+
     function buildPost() {
-      state.post?.dispose();
       state.post = createPost(THREE, renderer, scene, rig.camera);
+      if (state.post && state.extras === 'ready') state.post.addSSAO();
       look.attachPost(state.post);
     }
 
-    // SSAO needs extra example scripts: load them in the background and
-    // rebuild the composer once they arrive (never blocks, skipped on failure).
+    // Compiles every shader the world can use (props of other moods, hidden
+    // effects, each post pass and the hover outline) before the first frame,
+    // so nothing compiles mid-game.
+    function warmUp() {
+      try {
+        renderer.compile(scene, rig.camera);
+        const sample = [...world.cast.members.values()].find((m) => m.id !== 'assessor')?.rig.root;
+        state.post?.warm(sample ? [sample] : []);
+        renderer.shadowMap.needsUpdate = true;
+      } catch {
+        // A failed warm-up only means a later first use compiles on the spot.
+      }
+    }
+
+    // SSAO needs extra example scripts: load them in the background and slot
+    // the pass into the chain once they arrive (never blocks, skipped on failure).
     function requestExtras() {
       if (state.extras !== 'idle') return;
       state.extras = 'loading';
       loadExtras(THREE).then((r) => {
         state.extras = r.ssao ? 'ready' : 'failed';
-        if (state.disposed || !r.ssao || state.quality !== 'high' || !state.post || state.post.features().ssaoLoaded) return;
-        buildPost();
+        if (state.disposed || !r.ssao || !state.post || state.post.features().ssaoLoaded) return;
+        if (!state.post.addSSAO()) return;
+        look.attachPost(state.post);
         resize();
+        warmUp();
         highlight();
       });
     }
@@ -274,16 +335,9 @@ export function createEngine(container, THREE, { reduced: reducedAtStart, onLost
 
     function setQuality(q) {
       state.quality = q === 'low' ? 'low' : 'high';
-      const high = state.quality === 'high';
-      renderer.setPixelRatio(high ? Math.min(window.devicePixelRatio || 1, MAX_DPR) : 1);
-      world.lighting.setShadowSize(high ? 1024 : 512);
+      if (!state.post && postAvailable(THREE)) buildPost();
       look.setQuality(state.quality);
-      if (high && postAvailable(THREE)) {
-        if (!state.post) buildPost();
-        else look.attachPost(state.post);
-        requestExtras();
-      }
-      if (!high && state.post) { state.post.dispose(); state.post = null; look.attachPost(null); }
+      if (state.quality === 'high' && state.post) requestExtras();
       resize();
       highlight();
     }
@@ -365,6 +419,7 @@ export function createEngine(container, THREE, { reduced: reducedAtStart, onLost
         return {
           calls, triangles, programs: renderer.info.programs?.length ?? 0, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries,
           post: Boolean(state.post), quality: state.quality, reduced, extras: state.extras, ...look.stats(), drawables,
+          gpu: gpu.name, gpuClass: gpu.class, gpuTimer: Boolean(gpu.timer), refreshHz: Math.round(1000 / pacer.refreshMs),
         };
       },
       setReduced(on) {
@@ -389,6 +444,8 @@ export function createEngine(container, THREE, { reduced: reducedAtStart, onLost
         if (ro) ro.disconnect(); else window.removeEventListener('resize', resize);
         document.removeEventListener('visibilitychange', schedule);
         canvas.removeEventListener('webglcontextlost', onContextLost);
+        gpu.timer?.dispose();
+        delete document.documentElement.dataset.gfx;
         input.dispose();
         overlay.dispose();
         look.dispose();
@@ -400,7 +457,10 @@ export function createEngine(container, THREE, { reduced: reducedAtStart, onLost
         renderer.forceContextLoss?.();
         root.remove();
       },
-      start: resize,
+      start() {
+        resize();
+        warmUp();
+      },
     };
   }
 }
