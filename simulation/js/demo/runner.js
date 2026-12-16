@@ -36,11 +36,32 @@ export function chapterTimes(marks, endAt) {
   return Object.fromEntries(marks.map((m, i) => [m.chapter, (marks[i + 1]?.at ?? endAt) - m.at]));
 }
 
-/** fx (optional): { moment(card) } shows a step's stat card with its caption. */
+/**
+ * fx (optional): { moment(card), info(kind), hideInfo(), step(step) }. moment
+ * shows a step's stat card; info/hideInfo put a full-screen infographic up or
+ * take it down; step(step) lets the show layer react to each new step.
+ */
 export function createRunner({ steps, kit, clock, timing, autopilot, hud, fx = null }) {
   const marks = [];
   const shown = { text: '', at: 0 };
+  const stage = { kind: null };
   let index = -1;
+
+  // A step's `stage` keeps an infographic up across steps; any other step takes it down.
+  async function setStage(kind) {
+    if (!fx?.info || kind === stage.kind) return;
+    if (stage.kind) await fx.hideInfo();
+    stage.kind = kind;
+    if (kind) await fx.info(kind);
+  }
+
+  // A step's `flash` shows an infographic, holds it, and takes it down again.
+  async function flash(kind, since) {
+    if (!fx?.info || !kind || clock.skipCount() !== since) return;
+    await fx.info(kind);
+    await clock.sleep(timing.infoHoldMs?.[kind] ?? 0, { since });
+    await fx.hideInfo();
+  }
 
   // A new caption waits until the current one has been up long enough to read.
   async function showCaption(text, since) {
@@ -62,8 +83,11 @@ export function createRunner({ steps, kit, clock, timing, autopilot, hud, fx = n
       const started = marks[marks.length - 1].at;
       await clock.sleep(started + (timing.chapterMinMs[step.chapter] ?? 0) - clock.active(), { since });
     }
+    await setStage(step.stage ?? null);
     await showCaption(step.caption, since);
+    fx?.step?.(step);
     if (step.moment && fx && clock.skipCount() === since) fx.moment(step.moment);
+    await flash(step.flash, since);
     await actionFor(step.kind)(kit, step);
     await clock.sleep(timing.hold[step.kind] ?? 0, { since });
   }
@@ -76,6 +100,7 @@ export function createRunner({ steps, kit, clock, timing, autopilot, hud, fx = n
         kit.log.push(`step ${index} (${steps[index].kind}): ${err?.message ?? err}`);
       }
     }
+    await setStage(null);
     return chapterTimes(marks, clock.active());
   }
 

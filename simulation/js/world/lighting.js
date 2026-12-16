@@ -6,6 +6,9 @@ import { lin } from './geo.js';
 
 const MAX_LAMPS = 6;
 
+// Same value as lin(THREE, hex), written into an existing colour (no allocation).
+const setLin = (color, hex) => color.setHex(hex).convertSRGBToLinear();
+
 export const MOODS = {
   evening:      { sky: 0x5272a6, ground: 0x2a2018, hemi: 0.5, moon: 0.5, fill: 0.22, fillColor: 0xffc9a0, lamp: 1.7, lampColor: C.amber, alarm: 0, exposure: 1.08, pools: 1, screen: 1 },
   outage:       { sky: 0x445a80, ground: 0x2a1614, hemi: 0.42, moon: 0.42, fill: 0.18, fillColor: 0xff8a7a, lamp: 1.1, lampColor: 0xffa060, alarm: 3.2, exposure: 1.05, pools: 0.75, screen: 1 },
@@ -57,17 +60,20 @@ export function createLighting(THREE, scene, lamps, { shadowSize = 1024 } = {}) 
       moon.shadow.map?.dispose();
       moon.shadow.map = null;
     },
-    setMood(id, renderer) {
+    // params: a MOODS-shaped object to use instead of MOODS[id] (the time of
+    // day, daylight.js); moonColor is optional and defaults to the moonlight.
+    setMood(id, renderer, params) {
       moodId = MOODS[id] ? id : 'evening';
-      mood = MOODS[moodId];
-      hemi.color.copy(lin(THREE, mood.sky));
-      hemi.groundColor.copy(lin(THREE, mood.ground));
+      mood = params || MOODS[moodId];
+      setLin(hemi.color, mood.sky);
+      setLin(hemi.groundColor, mood.ground);
       hemi.intensity = mood.hemi;
+      setLin(moon.color, mood.moonColor ?? C.moon);
       moon.intensity = mood.moon;
-      fill.color.copy(lin(THREE, mood.fillColor));
+      setLin(fill.color, mood.fillColor);
       fill.intensity = mood.fill;
       lampLights.forEach((p, i) => {
-        p.color.copy(lin(THREE, mood.lampColor));
+        setLin(p.color, mood.lampColor);
         p.intensity = moodId === 'after-bad' && i % 2 ? 0 : mood.lamp;
       });
       if (ALARM_AT[moodId]) alarm.position.set(...ALARM_AT[moodId]);

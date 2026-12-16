@@ -138,8 +138,14 @@ describe('demo runner', () => {
     const hud = { caption: (text) => shown.push([text, clock.active()]) };
     const kit = { scope: { since: 0 }, log: [] };
     const autopilot = { setRush: () => {} };
-    const runner = createRunner({ steps, kit, clock, timing, autopilot, hud });
-    return { clock, advance, shown, runner };
+    const calls = [];
+    const fx = {
+      moment: () => {},
+      info: async (kind) => { calls.push(`show:${kind}`); },
+      hideInfo: async () => { calls.push('hide'); },
+    };
+    const runner = createRunner({ steps, kit, clock, timing, autopilot, hud, fx });
+    return { clock, advance, shown, runner, calls };
   };
 
   it('keeps each caption up for the minimum time and pads a chapter to its minimum', async () => {
@@ -155,6 +161,22 @@ describe('demo runner', () => {
     assert.deepEqual(shown.map(([text]) => text), ['one', 'two', 'three']);
     assert.ok(shown[1][1] - shown[0][1] >= 1000);
     assert.ok(times[1] >= 3000, JSON.stringify(times));
+  });
+
+  it('keeps a staged infographic up across steps, flashes one, and takes all down at the end', async () => {
+    const steps = [
+      { chapter: 1, kind: 'note', caption: 'a', stage: 'ratings' },
+      { chapter: 1, kind: 'note', caption: 'b', stage: 'ratings' },
+      { chapter: 1, kind: 'note', caption: 'c' },
+      { chapter: 1, kind: 'note', caption: 'd', flash: 'chain' },
+      { chapter: 1, kind: 'end', caption: 'e', stage: 'ratings' },
+    ];
+    const { advance, runner, calls } = setup(steps);
+    let done = false;
+    runner.run().then(() => { done = true; });
+    await advance(12000);
+    assert.ok(done);
+    assert.deepEqual(calls, ['show:ratings', 'hide', 'show:chain', 'hide', 'show:ratings', 'hide']);
   });
 
   it('measures each chapter from its first step', () => {

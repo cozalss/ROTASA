@@ -1,0 +1,279 @@
+/* ?demo desk skin: Chapters 3–7 (the dossier) as dark glass over the live
+   office, so the desk half of the show matches the 3D half and the overlays.
+   Loaded by js/demo/desk-skin.js. Every rule is scoped to body.is-demo: the
+   normal game never sees it.
+
+   How: the dossier already runs on tokens (css/tokens.css), so inside it the
+   tokens switch to a night palette with translucent surfaces. One blurred
+   layer (the dossier sheet itself) shows the office through; cards inside it
+   are tinted, never blurred again. On html[data-gfx="lite"] the blur is off
+   and the sheet turns almost opaque. Only opacity animates. */
+
+/* ================= Night palette inside the dossier ================= */
+body.is-demo {
+  --demo-desk-glass: rgba(7, 14, 26, 0.7);
+  --demo-desk-solid: rgba(7, 13, 24, 0.95);
+  --demo-desk-hair: rgba(150, 172, 196, 0.24);
+  --demo-desk-hair-hi: rgba(170, 192, 214, 0.42);
+  --demo-desk-on-accent: #0b1626;
+}
+body.is-demo .app-shell {
+  --bg: #0a1424;
+  --surface: rgba(17, 31, 51, 0.74);
+  --surface-2: rgba(255, 255, 255, 0.055);
+  --ink: #f1f5fa;
+  --ink-soft: #b7c5d5;
+  --line: var(--demo-desk-hair);
+  --player: #ff8a3d;
+  --player-soft: rgba(255, 138, 61, 0.17);
+  --expert: #3cc4b8;
+  --expert-soft: rgba(60, 196, 184, 0.16);
+  --night: rgba(3, 8, 16, 0.72);
+  --night-ink: #e6edf5;
+  --good: #6fcf86;
+  --good-soft: rgba(111, 207, 134, 0.19);
+  --warn: #f0b94a;
+  --warn-soft: rgba(240, 185, 74, 0.19);
+  --bad: #ff8a80;
+  --bad-soft: rgba(255, 138, 128, 0.2);
+  --note: #f2d35b;
+  --note-soft: rgba(242, 211, 91, 0.12);
+  --focus: #7aa7ff;
+  --shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 10px 28px rgba(0, 0, 0, 0.28);
+
+  /* One step larger type: the class reads this from the back of the room. */
+  --step--1: 0.9375rem;
+  --step-0: 1rem;
+  --step-1: 1.1875rem;
+
+  color-scheme: dark;
+  color: var(--ink);
+  font-size: var(--step-0);
+}
+
+/* ================= The sheet: one glass layer ================= */
+body.is-demo .app-shell {
+  background: var(--demo-desk-solid);
+  border-left: 1px solid var(--demo-desk-hair-hi);
+  box-shadow: -30px 0 80px rgba(0, 0, 0, 0.55);
+  /* The caption strip covers the bottom: scrolled-to content stops above it. */
+  scroll-padding-bottom: calc(var(--demo-h) + 24px);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  body.is-demo .app-shell {
+    background:
+      radial-gradient(70% 45% at 100% 0%, rgba(60, 196, 184, 0.07), transparent 70%),
+      radial-gradient(60% 40% at 0% 100%, rgba(255, 138, 61, 0.06), transparent 70%),
+      var(--demo-desk-glass);
+    -webkit-backdrop-filter: blur(12px) saturate(1.3);
+    backdrop-filter: blur(12px) saturate(1.3);
+  }
+}
+html[data-gfx="lite"] body.is-demo .app-shell {
+  background: var(--demo-desk-solid);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* The notebook binding becomes a lit edge: orange at the top fading to teal. */
+body.is-demo .app-shell::before {
+  width: 2px;
+  margin-right: -2px;
+  background: linear-gradient(180deg, var(--player) 0%, rgba(255, 138, 61, 0.5) 30%, rgba(60, 196, 184, 0.45) 70%, rgba(60, 196, 184, 0) 100%);
+}
+
+/* The office around the sheet dims while the dossier is open (a static
+   gradient: no filter on the canvas). */
+body.is-demo::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 34;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 90% at 0% 50%, rgba(3, 7, 13, 0.1), rgba(3, 7, 13, 0.5) 70%),
+    linear-gradient(90deg, rgba(3, 7, 13, 0.25), rgba(3, 7, 13, 0.55));
+  opacity: 0;
+  transition: opacity 460ms ease;
+}
+body.is-demo.dossier-open::after { opacity: 1; }
+
+/* ================= Dossier header ================= */
+body.is-demo .gd-dossier-head {
+  /* Opaque: the page scrolls under it, and glass here would mean a second blur. */
+  background: var(--g-grain), linear-gradient(180deg, #050b15, #08101d);
+  border-bottom: 1px solid var(--demo-desk-hair);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3);
+}
+/* A hairline under the header: orange into teal, like the route bar. */
+body.is-demo .gd-dossier-head::before {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: -1px;
+  height: 1px;
+  background: linear-gradient(90deg, var(--player), rgba(255, 138, 61, 0.35) 35%, rgba(60, 196, 184, 0.45) 75%, transparent);
+  pointer-events: none;
+}
+body.is-demo .gd-dossier-title { font-size: clamp(1.75rem, 1.2rem + 1.6vw, 2.5rem); text-shadow: 0 2px 18px rgba(0, 0, 0, 0.5); }
+body.is-demo .gd-dossier-obj { color: #c4d1df; font-size: 0.9375rem; }
+body.is-demo .gd-dossier-kicker { font-size: 0.75rem; }
+
+/* ================= Type on the page ================= */
+body.is-demo .app-shell .eyebrow { font-size: 0.75rem; letter-spacing: 0.1em; }
+body.is-demo .app-shell .step-title {
+  color: #fff;
+  text-shadow: 0 2px 22px rgba(0, 0, 0, 0.45);
+}
+body.is-demo .app-shell .step-lede { color: #c9d5e2; }
+body.is-demo .app-shell .section-title { color: #fff; }
+body.is-demo .app-shell .muted { color: var(--ink-soft); }
+body.is-demo .app-shell .nav-row { border-top-color: var(--demo-desk-hair); }
+
+/* ================= Panels and cards: tinted glass, hairline borders ================= */
+body.is-demo .app-shell :is(.panel, .concept, .plan-card, .goal-card, .pa-tab, .option, .table-wrap,
+  .c-tile, .c-cmp-list, .reflect-confirm, .outage, .situation, .rating-btn, .intro-launch) {
+  border-color: var(--demo-desk-hair);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+body.is-demo .app-shell .panel { border-top: 2px solid rgba(60, 196, 184, 0.55); }
+body.is-demo .app-shell .rating-sheet { border-top-color: var(--player); }
+body.is-demo .app-shell .concept { border-top-color: var(--expert); }
+body.is-demo .app-shell :is(.panel-title, .goal-name, .option-title) { color: #fff; }
+body.is-demo .app-shell th { background: rgba(255, 255, 255, 0.06); color: #c4d1df; }
+body.is-demo .app-shell textarea { background: rgba(3, 8, 16, 0.55); color: var(--ink); }
+
+/* Buttons: primary is the player's orange, as in the 3D half. */
+body.is-demo .app-shell .btn-primary { background: var(--player); color: #1a0d03; box-shadow: 0 6px 18px rgba(255, 138, 61, 0.22); }
+body.is-demo .app-shell .btn-primary:hover:not(:disabled) { background: #ff9d5c; color: #1a0d03; }
+body.is-demo .app-shell .btn-secondary { border-color: var(--demo-desk-hair-hi); background: rgba(255, 255, 255, 0.04); }
+body.is-demo .app-shell .btn-secondary:hover:not(:disabled) { border-color: var(--ink-soft); }
+
+/* Options: the chosen one glows orange; text stays bright. */
+body.is-demo .app-shell .option-body { color: #c2cfdd; }
+body.is-demo .app-shell .option-meta { color: #c2cfdd; }
+body.is-demo .app-shell .option:hover:not(:disabled) { border-color: var(--demo-desk-hair-hi); }
+body.is-demo .app-shell :is(.option[aria-pressed="true"], .option[aria-checked="true"]) {
+  border-color: var(--player);
+  background: linear-gradient(90deg, rgba(255, 138, 61, 0.2), rgba(255, 138, 61, 0.07));
+  box-shadow: 0 0 0 1px var(--player), inset 3px 0 0 var(--player);
+}
+
+/* Text that sat on an accent fill in --surface colour: give it real contrast. */
+body.is-demo .app-shell :is(.plan-pips li.is-locked .plan-pip-letter, .plan-decision.is-locked .plan-gutter span,
+  .c-ideal-done .c-ideal-dot, .intro-step:hover .intro-step-num) { color: var(--demo-desk-on-accent); }
+body.is-demo .app-shell :is(.ev-card.is-collected .ev-id, .ev-card.is-collected .ev-cost) { color: var(--demo-desk-on-accent); }
+body.is-demo .app-shell .c-ideal-dot { background: var(--bg); }
+
+/* ================= Chapter 3: Assess ================= */
+body.is-demo .app-shell .pa-tab[aria-selected="true"] {
+  background: linear-gradient(180deg, rgba(255, 138, 61, 0.2), rgba(255, 138, 61, 0.06));
+  border-color: var(--player);
+  color: #fff;
+  box-shadow: inset 0 2px 0 var(--player);
+}
+body.is-demo .app-shell .pa-tab[aria-selected="true"] .pa-tab-code { color: #ffc49b; }
+body.is-demo .app-shell .pa-head { border-bottom: 1px solid var(--demo-desk-hair-hi); }
+body.is-demo .app-shell .pa-purpose b { color: #fff; }
+body.is-demo .app-shell .goal-code { color: var(--expert); }
+body.is-demo .app-shell .goal-question { color: #fff; }
+body.is-demo .app-shell .assess-bar { background: rgba(255, 255, 255, 0.1); }
+/* N/P/L/F buttons: big letters, the chosen one solid orange. */
+body.is-demo .app-shell .rating-btn { background: rgba(255, 255, 255, 0.045); }
+body.is-demo .app-shell .rating-btn b { font-size: 1.5rem; color: #fff; }
+body.is-demo .app-shell .rating-btn span { color: #b7c5d5; font-size: 0.75rem; }
+body.is-demo .app-shell .rating-btn[aria-pressed="true"] {
+  background: var(--player);
+  border-color: var(--player);
+  box-shadow: 0 0 0 3px rgba(255, 138, 61, 0.28);
+}
+body.is-demo .app-shell .rating-btn[aria-pressed="true"] :is(b, span) { color: var(--demo-desk-on-accent); }
+body.is-demo .app-shell .sheet-cell { border-color: var(--demo-desk-hair-hi); font-size: 0.9375rem; }
+body.is-demo .app-shell .sheet-cell.on { background: var(--player); border-color: var(--player); color: var(--demo-desk-on-accent); }
+body.is-demo .app-shell .sheet-row.is-open { background: rgba(255, 255, 255, 0.07); }
+body.is-demo .app-shell .goal-stamp.on { background: var(--player); color: var(--demo-desk-on-accent); }
+body.is-demo .app-shell .compare-side { background-clip: padding-box; }
+body.is-demo .app-shell .compare-text { color: #dde6f0; }
+
+/* ================= Chapter 4: Conclude ================= */
+/* The weakest-link board: the darkest pane on the sheet, ratings in full colour. */
+body.is-demo .app-shell .wl-board {
+  background: rgba(2, 6, 12, 0.66);
+  border: 1px solid var(--demo-desk-hair);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+body.is-demo .app-shell .wl-col { border-color: rgba(150, 172, 196, 0.2); }
+body.is-demo .app-shell .wl-name { color: #b7c5d5; }
+body.is-demo .app-shell .wl-gname, body.is-demo .app-shell .wl-pa-text { font-size: 0.75rem; }
+body.is-demo .app-shell .wl-r { font-size: 1.375rem; }
+body.is-demo .app-shell .wl-result-text { color: #d3dde8; }
+body.is-demo .app-shell .c-speech blockquote {
+  background: linear-gradient(180deg, rgba(3, 8, 16, 0.8), rgba(3, 8, 16, 0.66));
+  border: 1px solid var(--demo-desk-hair);
+  border-left: 3px solid var(--expert);
+}
+body.is-demo .app-shell .c-avatar { background: #060d17; box-shadow: 0 0 0 2px var(--expert), 0 0 0 5px rgba(60, 196, 184, 0.18); }
+
+/* ================= Chapter 5: Report ================= */
+body.is-demo .app-shell .c-brief-card { background: rgba(255, 255, 255, 0.05); }
+body.is-demo .app-shell .c-brief-card header b { color: #fff; }
+body.is-demo .app-shell .c-objection.is-open { border-left-color: var(--player); }
+body.is-demo .app-shell .c-objection.is-waiting { background: rgba(255, 255, 255, 0.03); }
+body.is-demo .app-shell .c-blank { border-color: var(--demo-desk-hair-hi); }
+body.is-demo .app-shell .c-metric { background: rgba(255, 255, 255, 0.05); }
+body.is-demo .app-shell .c-metric-label { color: #b7c5d5; font-size: 0.8125rem; }
+
+/* ================= Chapter 6: Improve ================= */
+/* Hours and TRY on each action read as a price tag. */
+body.is-demo .app-shell .screen-improve .option-meta { color: #ffd3b3; font-size: 0.9375rem; }
+body.is-demo .app-shell .c-action-cost .chip { font-size: 0.75rem; }
+body.is-demo .app-shell .c-meter-num { color: #c2cfdd; }
+body.is-demo .app-shell .c-meter-track {
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.06) 0 calc(10% - 2px), rgba(150, 172, 196, 0.3) calc(10% - 2px) 10%);
+}
+body.is-demo .app-shell .c-cov-cell { background: rgba(255, 255, 255, 0.05); }
+body.is-demo .app-shell .c-cov-cell.is-gap { background: rgba(240, 185, 74, 0.08); }
+body.is-demo .app-shell .c-cov-code { color: #c2cfdd; }
+
+/* ================= Chapter 7: Reflect ================= */
+body.is-demo .app-shell .c-tl-body { background: rgba(255, 255, 255, 0.05); }
+body.is-demo .app-shell .c-tl-dot { box-shadow: 0 0 0 3px #0a1424, 0 0 0 5px var(--tone-soft); }
+body.is-demo .app-shell .c-path-card { background: rgba(255, 255, 255, 0.05); }
+body.is-demo .app-shell .c-rm-group th { background: rgba(255, 255, 255, 0.07); }
+body.is-demo .app-shell .c-tile b span { color: #b7c5d5; }
+
+/* ================= Overlays over the desk: clear of the caption strip ================= */
+body.is-demo .rc-scrim { padding-bottom: calc(var(--demo-h) + 28px); }
+body.is-demo .rc-card {
+  max-height: calc(100dvh - var(--demo-h) - 56px);
+  padding: 18px 24px 16px;
+  border-color: var(--demo-desk-hair);
+  border-top-color: var(--g-player);
+  background: linear-gradient(180deg, rgba(14, 26, 44, 0.97), rgba(7, 14, 26, 0.98)), var(--g-grain);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.03) inset, 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+/* A little tighter so the whole recap fits above the strip on a laptop screen. */
+body.is-demo .rc-scores { margin: 14px 0 4px; }
+body.is-demo .rc-score { padding: 10px 12px; }
+body.is-demo .rc-route { margin: 8px 0 2px; }
+body.is-demo .rc-h3 { margin: 12px 0 6px; }
+body.is-demo .rc-foot { margin-top: 14px; padding-top: 12px; }
+body.is-demo .gd-verdict-layer { padding-bottom: calc(var(--demo-h) + 24px); }
+
+/* ================= Phones ================= */
+@media (max-width: 760px) {
+  body.is-demo .app-shell {
+    --step--1: 0.875rem;
+    --step-0: 0.9375rem;
+    --step-1: 1.0625rem;
+  }
+  body.is-demo .app-shell .rating-btn b { font-size: 1.25rem; }
+  body.is-demo .app-shell .rating-btn span { font-size: 0.625rem; overflow-wrap: anywhere; }
+  body.is-demo .gd-dossier-title { font-size: 1.375rem; }
+  body.is-demo .rc-scrim { padding-bottom: calc(var(--demo-h) + 12px); }
+  body.is-demo .rc-card { max-height: calc(100dvh - var(--demo-h) - 28px); padding: 16px 14px 14px; }
+}
+
+/* ================= Reduced motion ================= */
+:root[data-motion="reduce"] body.is-demo::after { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion]) body.is-demo::after { transition: none; }
+}

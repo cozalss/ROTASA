@@ -100,7 +100,20 @@ function controlButton({ id, label, key, keyName, glyph, onClick }) {
     glyph, h('span', { class: 'demo-ctl-label' }, label), h('kbd', { class: 'demo-kbd', 'aria-hidden': 'true' }, key));
 }
 
-function buildControls({ onToggle, onSkip, exitUrl }) {
+const SOUND_LABELS = { on: 'Mute sound', off: 'Turn sound on' };
+
+// A speaker with sound waves when on, with a cross when muted.
+function soundButton(onSound, on) {
+  const stroke = { stroke: 'currentColor', 'stroke-width': 1.6, 'stroke-linecap': 'round', fill: 'none' };
+  const btn = controlButton({ id: 'demo-sound', label: SOUND_LABELS[on ? 'on' : 'off'], key: 'M', keyName: 'M', onClick: onSound,
+    glyph: icon(svg('path', { d: 'M1.5 6h3l4-3.5v11l-4-3.5h-3z' }),
+      svg('path', { class: 'demo-ico-on', d: 'M11 5.6a3.4 3.4 0 0 1 0 4.8M12.9 3.7a6 6 0 0 1 0 8.6', ...stroke }),
+      svg('path', { class: 'demo-ico-muted', d: 'M11 6l4 4M15 6l-4 4', ...stroke })) });
+  btn.dataset.sound = on ? 'on' : 'off';
+  return btn;
+}
+
+function buildControls({ onToggle, onSkip, exitUrl, onSound, soundOn = true }) {
   const pause = controlButton({ id: 'demo-pause', label: 'Pause', key: 'Space', keyName: 'Space', onClick: onToggle,
     glyph: icon(svg('path', { class: 'demo-ico-pause', d: 'M4 3h3v10H4zM9 3h3v10H9z' }), svg('path', { class: 'demo-ico-play', d: 'M4.5 2.5v11l9-5.5z' })) });
   pause.setAttribute('aria-pressed', 'false');
@@ -109,8 +122,9 @@ function buildControls({ onToggle, onSkip, exitUrl }) {
   const exit = h('a', { class: 'demo-ctl-btn demo-ctl-exit', id: 'demo-exit', href: exitUrl },
     icon(svg('path', { d: 'M3.5 3.5l9 9M12.5 3.5l-9 9', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', fill: 'none' })),
     h('span', { class: 'demo-ctl-label' }, 'Exit demo'));
-  const bar = h('div', { class: 'demo-ctl', role: 'group', 'aria-label': 'Demo controls' }, pause, skip, exit);
-  return { bar, pause, skip };
+  const sound = typeof onSound === 'function' ? soundButton(onSound, Boolean(soundOn)) : null;
+  const bar = h('div', { class: 'demo-ctl', role: 'group', 'aria-label': 'Demo controls' }, pause, skip, sound, exit);
+  return { bar, pause, skip, sound };
 }
 
 // Each whitespace-separated word is one animated inline-block, so a
@@ -166,7 +180,11 @@ function buildLowerThird() {
   return { root, panel, text, kicker, route, stops };
 }
 
-/** mountDemoHud({ onToggle, onSkip, exitUrl }) -> { caption, progress, setPaused, finish } */
+/**
+ * mountDemoHud({ onToggle, onSkip, exitUrl, onSound?, soundOn? })
+ *   -> { caption, progress, setPaused, setSound, finish }
+ * The sound button is only there when onSound is given; setSound is then a no-op.
+ */
 export function mountDemoHud(opts) {
   addStylesheet();
   document.body.classList.add('is-demo');
@@ -210,6 +228,13 @@ export function mountDemoHud(opts) {
     document.body.classList.toggle('is-demo-paused', on);
   }
 
+  function setSound(on) {
+    if (!ctl.sound) return;
+    const key = on ? 'on' : 'off';
+    ctl.sound.dataset.sound = key;
+    ctl.sound.querySelector('.demo-ctl-label').textContent = t(SOUND_LABELS[key]);
+  }
+
   function finish() {
     l3.root.classList.add('is-done');
     ctl.pause.disabled = true;
@@ -218,5 +243,5 @@ export function mountDemoHud(opts) {
   }
 
   progress(0);
-  return { caption, progress, setPaused, finish };
+  return { caption, progress, setPaused, setSound, finish };
 }

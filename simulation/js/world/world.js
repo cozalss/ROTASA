@@ -61,7 +61,10 @@ function createWorld() {
   let watchdog = 0;
   let ready = false;
   const readyCbs = [];
-  const s = { mode: 'off', mood: 'evening', view: 'overview', list: [], onPick: null, quality: null, clock: null, people: new Map(), sayToken: new Map() };
+  const s = {
+    mode: 'off', mood: 'evening', view: 'overview', list: [], onPick: null, quality: null, clock: null, people: new Map(), sayToken: new Map(),
+    cinematic: false, daylight: null,
+  };
 
   const available = () => !failed && threeReady() && webglSupported();
 
@@ -134,6 +137,8 @@ function createWorld() {
     s.people.forEach((opts, id) => engine.setPerson(id, { ...opts, state: effectiveState(id, opts.state ?? personBaseState(id)) }));
     applyMoodToPeople();
     if (s.clock != null) engine.setClock(s.clock);
+    if (s.daylight != null) engine.setDaylight(s.daylight, { instant: true });
+    if (s.cinematic) engine.setCinematic(true);
     engine.setView(s.view, { instant: true });
     engine.setMode(s.mode);
   }
@@ -249,6 +254,25 @@ function createWorld() {
       if (minutes == null) return;
       s.clock = minutes;
       if (engine) engine.setClock(minutes);
+    },
+    // Cinematic camera for the auto-play demo (cinematic.js): breathing while a
+    // view is held, filmic moves. Off (the default) leaves the camera as it was.
+    setCinematic(on) {
+      s.cinematic = Boolean(on);
+      if (engine) safely(() => engine.setCinematic(s.cinematic));
+    },
+    // A quick push towards an anchor: zoom times the current visible span over
+    // ms of real time. Resolves when it lands (or a game move interrupts it).
+    punchIn(anchor, opts) {
+      if (!engine || !ANCHORS[anchor]) return Promise.resolve();
+      return safely(() => engine.punchIn(anchor, opts), Promise.resolve());
+    },
+    // Time of day, 0 (the evening look as it is) to 1 (deep blue evening);
+    // null returns to the plain look. Other moods (the outage) win over it.
+    setDaylight(t) {
+      if (t != null && !Number.isFinite(Number(t))) return;
+      s.daylight = t == null ? null : Math.min(1, Math.max(0, Number(t)));
+      if (engine) safely(() => engine.setDaylight(s.daylight));
     },
     unmount() {
       teardown();

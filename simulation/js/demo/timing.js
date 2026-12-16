@@ -39,4 +39,6 @@ export const TIMING = Object.freeze({
   cameraSpeed: 1.6,       // GSAP time scale for camera moves while the demo runs
   walkSpeed: 2.2,         // pace factor for the assessor's walks (js/world/people.js)
   captionMinMs: 3300,     // a caption stays at least this long before the next one replaces it
+  // How long a flashed infographic (js/demo/info.js) holds after its animation.
+  infoHoldMs: Object.freeze({ chain: 2400, budget: 2600 }),
 });

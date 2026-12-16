@@ -113,10 +113,17 @@ export function createLook(THREE, {
       wet.setMood(id, rain);
       sky.setClear(!rain);
       s.from = s.grade;
-      s.to = GRADES[id] || GRADES.evening;
+      s.to = params?.grade || GRADES[id] || GRADES.evening;
       s.k = s.reduced ? 1 : 0;
       if (s.reduced) s.grade = s.to;
       updateGrade(0);
+    },
+    // The time of day moved (daylight.js): only the shafts, cones and grade
+    // follow; rain, wetness and a running mood fade are left alone.
+    setDaylight(id, params) {
+      atmosphere.setMood(id, params);
+      s.to = params?.grade || GRADES[id] || GRADES.evening;
+      if (s.k >= 1) s.grade = s.to;
     },
     setQuality(q) {
       s.quality = q === 'low' ? 'low' : 'high';

@@ -55,16 +55,18 @@ function collect() {
 }
 
 function assess() {
+  // The full-screen heatmap fills while the goals are rated; it steps aside
+  // while a written reason is typed into the dossier.
   const goals = ALL_GOALS.map((g) => (REASONED_GOALS.includes(g.id)
     ? makeStep(3, 'reason', g.id, { target: g.id, pa: g.pa, value: g.expert, text: TYPED[g.id] })
-    : makeStep(3, 'rate', g.pa, { target: g.id, pa: g.pa, value: g.expert })));
+    : makeStep(3, 'rate', g.pa, { target: g.id, pa: g.pa, value: g.expert, stage: 'ratings' })));
   return [makeStep(3, 'note', 'rating'), ...goals, makeStep(3, 'advance', 'rating', { to: 4 })];
 }
 
 function conclude() {
   return [
     makeStep(4, 'note', 'board'),
-    makeStep(4, 'level', 'level', { value: EXPERT.level, text: TYPED.level }),
+    makeStep(4, 'level', 'level', { value: EXPERT.level, text: TYPED.level, flash: 'chain' }),
     makeStep(4, 'advance', 'level', { to: 5 }),
   ];
 }
@@ -83,7 +85,7 @@ function improve() {
   return [
     makeStep(6, 'note', 'budget'),
     ...EXPERT.actions.map((id) => makeStep(6, 'action', ACTION_CAPTIONS[id] ?? 'budget', { target: id })),
-    makeStep(6, 'first', 'first', { value: EXPERT.first }),
+    makeStep(6, 'first', 'first', { value: EXPERT.first, flash: 'budget' }),
     makeStep(6, 'lockPlan', 'later'),
     makeStep(6, 'advance', 'later', { to: 7 }),
   ];

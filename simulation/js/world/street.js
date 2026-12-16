@@ -9,6 +9,9 @@ const G = -0.5;            // street level (the office slab is raised)
 const ROAD = { z0: -15.2, z1: -12.0 };
 const X_MIN = -23;
 const X_MAX = 15;
+// Dark windows with a draw below this light up late in the evening (daylight.js).
+const LATE_LIT = 0.64;
+const LATE_OUT = 0.014;
 
 function seeded(seed) {
   let s = seed >>> 0;
@@ -105,6 +108,11 @@ function building(kit, cx, cz, w, h, d, color, rand, row, sideFacing = false) {
     const lit = r();
     if (lit > 0.42) {
       k.m.box(x, y, z, axis === 'z' ? winW : 0.02, winH, axis === 'z' ? 0.02 : winW, 0x0e1825);
+      // Some dark windows light up later in the evening (hidden until then).
+      if (lit < LATE_LIT) {
+        const late = lit < 0.54 ? C.windowWarm : C.windowCool;
+        k.late.box(axis === 'x' ? x + LATE_OUT : x, y, axis === 'z' ? z + LATE_OUT : z, axis === 'z' ? winW : 0.02, winH, axis === 'z' ? 0.02 : winW, dim(late, row ? 0.55 : 0.8));
+      }
       return;
     }
     const warm = lit < 0.3 ? C.windowWarm : C.windowCool;

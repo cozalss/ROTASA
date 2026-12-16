@@ -19,6 +19,8 @@ import { loadExtras, extrasPresent } from './extras.js';
 import { createLook } from './look.js';
 import { classifyGpu, rendererName, createGpuTimer } from './gpu.js';
 import { createPacer } from './pacing.js';
+import { createDaylight, daylightAt } from './daylight.js';
+import { punchOptions } from './cinematic.js';
 
 const TAG_NEAR = 2.3;
 const EDGE_PAD = 14;
@@ -26,6 +28,7 @@ const SHADOW_EVERY = 3;
 const FPS = 60;
 const BACKDROP_FPS = 30;     // the blurred world behind the dossier
 const TARGET_MS = 1000 / FPS;
+const FOG_COLOR = 0x1a2c45;
 
 export function createEngine(container, THREE, { reduced: reducedAtStart, onLost, onActivate }) {
   let reduced = reducedAtStart;
@@ -71,7 +74,7 @@ export function createEngine(container, THREE, { reduced: reducedAtStart, onLost
 
     const scene = new THREE.Scene();
     scene.background = keep(skyTexture(THREE));
-    scene.fog = new THREE.Fog(0x1a2c45, 76, 112);
+    scene.fog = new THREE.Fog(FOG_COLOR, 76, 112);
     const glowTex = keep(glowTexture(THREE));
     const blobTex = keep(blobTexture(THREE));
     const rig = createCameraRig(THREE);
@@ -80,8 +83,9 @@ export function createEngine(container, THREE, { reduced: reducedAtStart, onLost
     const state = {
       mode: 'off', mood: 'evening', quality: 'high', list: [], hoverHotspot: null, focusHotspot: null, hoverPerson: null,
       width: 1, height: 1, raf: 0, last: 0, t: 0, dirty: true, disposed: false, post: null, follow: false,
-      extras: extrasPresent(THREE).ssao ? 'ready' : 'idle', dpr: window.devicePixelRatio || 1, render: null,
+      extras: extrasPresent(THREE).ssao ? 'ready' : 'idle', dpr: window.devicePixelRatio || 1, render: null, cinematic: false,
     };
+    const daylight = createDaylight();
     const look = createLook(THREE, {
       renderer, scene, rig, glowTex, reduced, lamps: world.lamps, posts: world.posts, buses: world.traffic.groups,
       streetPools: world.pools.get('street'), floorMaterial: world.floorMaterial,
@@ -208,7 +212,54 @@ export function createEngine(container, THREE, { reduced: reducedAtStart, onLost
         world.lighting.update(t, false);
         if (state.mode === 'backdrop') rig.setDrift(t, 1);
         else if (state.follow && world.cast.isWalking('assessor')) rig.follow(world.cast.members.get('assessor').rig.root.position, dt);
+        if (state.cinematic || rig.breathing) rig.breathe(dt, state.cinematic && state.mode === 'explore', state.follow && world.cast.isWalking('assessor'));
       }
+      if (daylight.step(reduced ? Infinity : dt)) applyDaylight();
+    }
+
+    // The lights, pools and grade of the current mood: the time of day replaces
+    // the evening's values once setDaylight was called; other moods win over it.
+    function moodParams() {
+      return daylight.active && state.mood === 'evening' ? daylightAt(daylight.value) : MOODS[state.mood];
+    }
+
+    function applyPools(params) {
+      world.pools.forEach((mesh, tag) => {
+        const k = tag === 'lamp' ? params.pools : tag === 'screen' ? params.screen : tag === 'street' ? params.street ?? 1 : 1;
+        mesh.material.opacity = mesh.userData.baseOpacity * k;
+      });
+    }
+
+    // Outside the office the time of day goes on in every mood: fog, glow and
+    // the city windows that light up late. Never touched before setDaylight.
+    function applyScenery() {
+      const p = daylight.active ? daylightAt(daylight.value) : null;
+      scene.fog.color.setHex(p ? p.fog : FOG_COLOR);
+      world.glow?.material.color.setScalar(p ? p.glow : 1);
+      if (world.late) {
+        world.late.material.opacity = p ? p.late : 0;
+        world.late.visible = world.late.material.opacity > 0.002;
+      }
+    }
+
+    function setMood(mood) {
+      state.mood = MOODS[mood] ? mood : 'evening';
+      const params = world.lighting.setMood(state.mood, renderer, moodParams());
+      world.moods.set(state.mood);
+      world.effects.setMood(state.mood);
+      look.setMood(state.mood, params);
+      applyPools(params);
+      invalidate();
+    }
+
+    function applyDaylight() {
+      if (state.mood === 'evening') {
+        const params = world.lighting.setMood(state.mood, renderer, moodParams());
+        look.setDaylight(state.mood, params);
+        applyPools(params);
+      }
+      applyScenery();
+      invalidate();
     }
 
     function render(dt) {
@@ -368,17 +419,29 @@ export function createEngine(container, THREE, { reduced: reducedAtStart, onLost
         if (mode === 'off' && state.raf) { cancelAnimationFrame(state.raf); state.raf = 0; }
         invalidate();
       },
-      setMood(mood) {
-        state.mood = MOODS[mood] ? mood : 'evening';
-        const params = world.lighting.setMood(state.mood, renderer);
-        world.moods.set(state.mood);
-        world.effects.setMood(state.mood);
-        look.setMood(state.mood, params);
-        world.pools.forEach((mesh, tag) => {
-          const k = tag === 'lamp' ? params.pools : tag === 'screen' ? params.screen : 1;
-          mesh.material.opacity = mesh.userData.baseOpacity * k;
-        });
+      setMood,
+      // t 0..1 (daylight.js), or null for the plain evening look again.
+      setDaylight(t, { instant = false } = {}) {
+        const was = daylight.active;
+        daylight.set(t, { instant: instant || reduced });
+        if (!daylight.active && !was) return;
+        if (!daylight.active) { setMood(state.mood); applyScenery(); return; }
+        applyDaylight();
+      },
+      setCinematic(on) {
+        state.cinematic = Boolean(on);
+        rig.setCinematic(state.cinematic);
+        if (!state.cinematic && reduced) rig.settle();
         invalidate();
+      },
+      // A quick push towards an anchor; resolves when it lands or a game move interrupts it.
+      punchIn(anchorId, opts) {
+        const a = ANCHORS[anchorId];
+        if (!a || reduced) return Promise.resolve();
+        const { zoom, ms } = punchOptions(opts);
+        const p = rig.punch(a.pos[0] * 0.75 + a.stand[0] * 0.25, 0.6, a.pos[1] * 0.75 + a.stand[1] * 0.25, zoom, ms);
+        invalidate();
+        return p.then(() => { invalidate(); });
       },
       setView(id, opts = {}) {
         const p = rig.setView(id, { instant: reduced || opts.instant });
@@ -483,6 +546,8 @@ function buildWorld(THREE, scene, glowTex, blobTex) {
     traffic, lighting, moods, effects, cast, hotspots, posts,
     lamps: kit.lamps,
     pools: built.pools,
+    glow: built.glow,
+    late: built.late,
     floorMaterial: built.solids[0]?.material ?? null,
     screensByAnchor: screensNearAnchors(built.screens),
     dispose() {

@@ -198,7 +198,9 @@ export function createAtmosphere(THREE, parent, { lamps }) {
     group,
     setMood(id, params) {
       const [moon, motes] = MOOD_MOON[id] || MOOD_MOON.evening;
-      shaftMat.uniforms.opacity.value = moon;
+      // shaft/shaftColor: the time of day (daylight.js); absent = the moonlight.
+      shaftMat.uniforms.opacity.value = moon * (params?.shaft ?? 1);
+      shaftMat.uniforms.color.value.set(params?.shaftColor ?? MOON_COLOR).convertSRGBToLinear();
       dust.material.uniforms.opacity.value = motes;
       coneMat.uniforms.opacity.value = LAMP_CONE * (params?.pools ?? 1);
       coneMat.uniforms.color.value.set(params?.lampColor ?? LAMP_COLOR).convertSRGBToLinear();

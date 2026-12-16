@@ -1,6 +1,7 @@
 // A "kit" collects everything a builder adds, then turns it into a few meshes:
 // one merged matte mesh, one glass mesh, one unlit glow mesh, textured screen
-// quads and additive light pools/halos grouped by tag.
+// quads and additive light pools/halos grouped by tag. 'late' glows (city
+// windows that light up later in the evening) start hidden; daylight.js fades them in.
 import { createMerger, canvasTexture, lin } from './geo.js';
 
 export function createKit(THREE) {
@@ -8,6 +9,7 @@ export function createKit(THREE) {
     m: createMerger(THREE),
     glass: createMerger(THREE),
     glow: createMerger(THREE),
+    late: createMerger(THREE),
     screens: [],
     pools: [],
     halos: [],
@@ -18,7 +20,7 @@ export function createKit(THREE) {
 const SCREEN_DIM = 0xd2d2d2;
 
 export function finalizeKit(THREE, kit, parent, { glowTex, shadows = true } = {}) {
-  const out = { screens: new Map(), pools: new Map(), halos: null, solids: [] };
+  const out = { screens: new Map(), pools: new Map(), halos: null, solids: [], glow: null, late: null };
   if (kit.m.count) {
     const matte = kit.m.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0, dithering: true }), { castShadow: shadows, receiveShadow: true });
     parent.add(matte);
@@ -32,9 +34,15 @@ export function finalizeKit(THREE, kit, parent, { glowTex, shadows = true } = {}
     parent.add(glass);
   }
   if (kit.glow.count) {
-    parent.add(kit.glow.mesh(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), { castShadow: false, receiveShadow: false }));
+    out.glow = kit.glow.mesh(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), { castShadow: false, receiveShadow: false });
+    parent.add(out.glow);
   }
-  [kit.m, kit.glass, kit.glow].forEach((mg) => mg.dispose());
+  if (kit.late.count) {
+    out.late = kit.late.mesh(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0, depthWrite: false }), { castShadow: false, receiveShadow: false });
+    out.late.visible = false;
+    parent.add(out.late);
+  }
+  [kit.m, kit.glass, kit.glow, kit.late].forEach((mg) => mg.dispose());
   kit.screens.forEach((spec) => {
     const entry = buildScreen(THREE, spec);
     parent.add(entry.mesh);

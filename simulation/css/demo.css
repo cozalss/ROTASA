@@ -173,6 +173,10 @@ body.is-demo {
 .demo-ico { width: 14px; height: 14px; fill: currentColor; flex: none; }
 .demo-ico-play, #demo-pause[aria-pressed="true"] .demo-ico-pause { display: none; }
 #demo-pause[aria-pressed="true"] .demo-ico-play { display: inline; }
+#demo-sound .demo-ico-muted, #demo-sound[data-sound="off"] .demo-ico-on { display: none; }
+#demo-sound[data-sound="off"] .demo-ico-muted { display: inline; }
+#demo-sound[data-sound="off"] { color: #9fb0c3; }
+#demo-sound[data-sound="off"]:hover { color: #e6edf5; }
 .demo-kbd {
   min-width: 20px; padding: 3px 6px 2px; border-radius: 4px;
   border: 1px solid rgba(201, 212, 224, 0.3); border-bottom-width: 2px;
